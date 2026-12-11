@@ -446,7 +446,9 @@ function initPromptBuilder() {
   const $ = (id) => document.getElementById(id);
   const tabs = document.querySelectorAll(".prompt-tab");
   const fieldGroups = document.querySelectorAll(".prompt-fields");
-  const output = $("pgOutput");
+  const status = $("pgStatus");
+  const statusText = $("pgStatusText");
+  const openHint = $("pgOpenHint");
   const copyBtn = $("pgCopyBtn");
   const copyLabel = $("pgCopyLabel");
   const errorEl = $("pgError");
@@ -461,8 +463,16 @@ function initPromptBuilder() {
     astro: "e.g. Is this a good year to change jobs?"
   };
 
+  // The prompt is kept in memory only; visitors copy it, they do not read it on the page
+  let currentPrompt = "";
+  const idleStatus = statusText.textContent;
+  const idleHint = openHint.textContent;
+
   function clearResult() {
-    output.value = "";
+    currentPrompt = "";
+    status.classList.remove("ready");
+    statusText.textContent = idleStatus;
+    openHint.textContent = idleHint;
     copyBtn.disabled = true;
     openLinks.hidden = true;
     errorEl.hidden = true;
@@ -585,35 +595,77 @@ Show the chart positions you calculated so I can verify them. If you cannot calc
     }
 
     errorEl.hidden = true;
-    output.value = result.text;
-    output.scrollTop = 0;
+    currentPrompt = result.text;
+    status.classList.add("ready");
+    statusText.textContent = "Your prompt is ready. Copy it, or open it directly in an AI tool below.";
+    openHint.textContent = idleHint;
     copyBtn.disabled = false;
     openLinks.hidden = false;
     copyLabel.textContent = "Copy Prompt";
     if (window.matchMedia("(max-width: 900px)").matches) {
-      output.scrollIntoView({ behavior: "smooth", block: "center" });
+      status.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   });
 
-  let copyTimer;
-  copyBtn.addEventListener("click", async () => {
-    if (!output.value) return;
-    let copied = false;
+  async function copyPrompt() {
     try {
-      await navigator.clipboard.writeText(output.value);
-      copied = true;
+      await navigator.clipboard.writeText(currentPrompt);
+      return true;
     } catch (err) {
       // Older browsers / blocked clipboard permission
-      output.select();
-      try { copied = document.execCommand("copy"); } catch (err2) { copied = false; }
+      const helper = document.createElement("textarea");
+      helper.value = currentPrompt;
+      helper.setAttribute("readonly", "");
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (err2) { ok = false; }
+      helper.remove();
+      return ok;
     }
-    copyLabel.textContent = copied ? "Copied!" : "Press Ctrl+C to copy";
+  }
+
+  let copyTimer;
+  copyBtn.addEventListener("click", async () => {
+    if (!currentPrompt) return;
+    const copied = await copyPrompt();
+    copyLabel.textContent = copied ? "Copied!" : "Copy failed, please try again";
     copyBtn.classList.toggle("copied", copied);
     clearTimeout(copyTimer);
     copyTimer = setTimeout(() => {
       copyLabel.textContent = "Copy Prompt";
       copyBtn.classList.remove("copied");
     }, 2200);
+  });
+
+  // ChatGPT and Claude accept the prompt in the link, so it arrives already typed in.
+  // Gemini has no such link, so the prompt is copied and the visitor pastes it.
+  const AI_TOOLS = {
+    chatgpt: { name: "ChatGPT", url: (p) => `https://chatgpt.com/?q=${encodeURIComponent(p)}`, prefills: true },
+    claude: { name: "Claude", url: (p) => `https://claude.ai/new?q=${encodeURIComponent(p)}`, prefills: true },
+    gemini: { name: "Gemini", url: () => "https://gemini.google.com/app", prefills: false }
+  };
+
+  openLinks.querySelectorAll(".prompt-open-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tool = AI_TOOLS[btn.dataset.ai];
+      if (!tool || !currentPrompt) return;
+
+      // Open first, inside the click, so pop-up blockers allow the new tab
+      window.open(tool.url(currentPrompt), "_blank", "noopener");
+
+      copyPrompt().then(copied => {
+        if (tool.prefills) {
+          openHint.textContent = `${tool.name} opened with your prompt filled in. If the box is empty, press Ctrl+V to paste.`;
+        } else {
+          openHint.textContent = copied
+            ? `${tool.name} opened and your prompt is copied. Click the message box there and press Ctrl+V to paste.`
+            : `${tool.name} opened. Come back here, click Copy Prompt, then paste it there.`;
+        }
+      });
+    });
   });
 }
 

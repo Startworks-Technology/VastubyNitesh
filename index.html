@@ -368,21 +368,28 @@
 
           <!-- Output card -->
           <div class="prompt-card prompt-output-card">
-            <div class="prompt-output-head">
-              <h3>Your Ready-to-Paste Prompt</h3>
-              <button type="button" class="btn btn-outline btn-sm" id="pgCopyBtn" disabled>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
-                <span id="pgCopyLabel">Copy Prompt</span>
-              </button>
+            <h3 class="prompt-output-title">Your AI Prompt</h3>
+
+            <div class="prompt-status" id="pgStatus">
+              <div class="prompt-status-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <p id="pgStatusText" aria-live="polite">Fill in the form and click Get Prompt. Your prompt will be ready to copy here.</p>
             </div>
 
-            <textarea id="pgOutput" class="prompt-output" readonly aria-label="Generated prompt" placeholder="Fill in the form and click Get Prompt. Your prompt will appear here, ready to copy."></textarea>
+            <button type="button" class="btn btn-primary prompt-copy-btn" id="pgCopyBtn" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+              <span id="pgCopyLabel">Copy Prompt</span>
+            </button>
 
-            <div class="prompt-open-links" id="pgOpenLinks" hidden>
-              <span>Paste it into:</span>
-              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
-              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini</a>
-              <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude</a>
+            <div class="prompt-open" id="pgOpenLinks" hidden>
+              <span class="prompt-open-label">Or open it directly in</span>
+              <div class="prompt-open-buttons">
+                <button type="button" class="prompt-open-btn" data-ai="chatgpt">ChatGPT</button>
+                <button type="button" class="prompt-open-btn" data-ai="claude">Claude</button>
+                <button type="button" class="prompt-open-btn" data-ai="gemini">Gemini</button>
+              </div>
+              <p class="prompt-open-hint" id="pgOpenHint">Opens in a new tab with your prompt filled in.</p>
             </div>
 
             <div class="prompt-note">

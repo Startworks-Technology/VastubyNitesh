@@ -1577,36 +1577,130 @@ button {
   background-color: var(--primary-surface);
 }
 
-.prompt-output-head {
+.prompt-output-title {
+  font-size: 1.15rem;
+  margin: 0 0 1.25rem;
+}
+
+.prompt-status {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 190px;
+  padding: 2rem 1.5rem;
+  margin-bottom: 1.25rem;
+  border: 1px dashed var(--border-card);
+  border-radius: var(--radius-md);
+  background-color: #FFFFFF;
+  text-align: center;
+}
+
+.prompt-status p {
+  max-width: 320px;
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.prompt-status-icon {
+  width: 56px;
+  height: 56px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--bg-subtle);
+  color: var(--border-card);
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.prompt-output-head h3 {
-  font-size: 1.15rem;
-  margin: 0;
+.prompt-status.ready {
+  border-style: solid;
+  border-color: var(--primary-light);
 }
 
-#pgCopyBtn {
+.prompt-status.ready .prompt-status-icon {
+  background-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.prompt-status.ready p {
+  color: var(--text-heading);
+  font-weight: 600;
+}
+
+.prompt-copy-btn {
+  width: 100%;
   cursor: pointer;
   font-family: inherit;
 }
 
-#pgCopyBtn:disabled {
-  opacity: 0.5;
+.prompt-copy-btn:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
-#pgCopyBtn.copied {
-  background-color: var(--primary);
+.prompt-copy-btn.copied {
+  background-color: var(--primary-dark);
+}
+
+.prompt-open {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.prompt-open-label {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.prompt-open-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.prompt-open-btn {
+  padding: 0.7rem 0.5rem;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  background-color: #FFFFFF;
+  color: var(--primary-dark);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.prompt-open-btn:hover {
   border-color: var(--primary);
-  color: #FFFFFF;
+  background-color: var(--primary-pale);
 }
 
+.prompt-open-btn:focus-visible,
+.prompt-copy-btn:focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: 2px;
+}
+
+.prompt-open-hint {
+  margin: 0.7rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Still used by the team report tool */
 .prompt-output {
   flex: 1;
   width: 100%;
@@ -1807,9 +1901,6 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .prompt-output {
-    min-height: 260px;
-  }
 }
 
 @media (max-width: 520px) {
