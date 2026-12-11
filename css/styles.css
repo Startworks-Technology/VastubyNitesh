@@ -1575,6 +1575,23 @@ button {
   font-weight: 700;
 }
 
+.report-offer-info .report-offer-note {
+  margin: 1.25rem 0 0;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--accent-brass);
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-brass-light);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.report-offer-note a {
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .report-offer-form .form-group label {
   color: var(--text-muted);
 }

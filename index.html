@@ -205,6 +205,242 @@
     </section>
 
     <!-- ======================================================================
+         Free AI Prompt Generator (Vastu / Vedic Astrology)
+         ====================================================================== -->
+    <section class="section prompt-builder-section" id="ai-prompt">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-subtitle">Free Tool</div>
+          <h2 class="section-title">AI Prompt Generator for Vastu & Astrology</h2>
+          <p class="section-desc">
+            Enter your details, click <strong>Get Prompt</strong>, then copy and paste it into ChatGPT, Gemini, or any AI assistant for an instant first-level reading.
+          </p>
+        </div>
+
+        <div class="prompt-builder-grid">
+          <!-- Input card -->
+          <div class="prompt-card">
+            <div class="prompt-tabs" role="group" aria-label="Choose prompt type">
+              <button type="button" class="prompt-tab active" data-mode="vastu" aria-pressed="true">Vastu for My Space</button>
+              <button type="button" class="prompt-tab" data-mode="astro" aria-pressed="false">Vedic Astrology</button>
+            </div>
+
+            <form id="promptBuilderForm" novalidate>
+              <!-- Vastu fields -->
+              <div class="prompt-fields" data-fields="vastu">
+                <div class="prompt-row">
+                  <div class="form-group">
+                    <label for="pgPropertyType">Property Type</label>
+                    <select id="pgPropertyType" class="form-control">
+                      <option>Apartment / Flat</option>
+                      <option>Independent House / Villa</option>
+                      <option>Office / Corporate Space</option>
+                      <option>Shop / Retail Outlet</option>
+                      <option>Factory / Industrial Unit</option>
+                      <option>Vacant Plot</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="pgFacing">Main Entrance Facing</label>
+                    <select id="pgFacing" class="form-control">
+                      <option>North</option>
+                      <option>North-East</option>
+                      <option>East</option>
+                      <option>South-East</option>
+                      <option>South</option>
+                      <option>South-West</option>
+                      <option>West</option>
+                      <option>North-West</option>
+                      <option value="Not sure">Not sure</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="prompt-row">
+                  <div class="form-group">
+                    <label for="pgCity">City / Location (Optional)</label>
+                    <input type="text" id="pgCity" class="form-control" placeholder="e.g. Gurgaon, India" maxlength="80">
+                  </div>
+                  <div class="form-group">
+                    <label for="pgConcern">Main Concern</label>
+                    <select id="pgConcern" class="form-control">
+                      <option>General Vastu check of the whole space</option>
+                      <option>Finances and cash flow</option>
+                      <option>Career or business growth</option>
+                      <option>Health and energy levels</option>
+                      <option>Relationships and family harmony</option>
+                      <option>Sleep and peace of mind</option>
+                      <option>Evaluating a property before buying or renting</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="pgRooms">Room Placements <span class="prompt-required">*</span></label>
+                  <textarea id="pgRooms" class="form-control" rows="3" maxlength="600" placeholder="e.g. Kitchen in South-East, master bedroom in South-West, toilet in North-East, pooja room in East..."></textarea>
+                </div>
+
+                <label class="prompt-check">
+                  <input type="checkbox" id="pgNoDemolition" checked>
+                  <span>Suggest only non-demolition remedies</span>
+                </label>
+              </div>
+
+              <!-- Astrology fields -->
+              <div class="prompt-fields" data-fields="astro" hidden>
+                <div class="prompt-row">
+                  <div class="form-group">
+                    <label for="pgDob">Date of Birth <span class="prompt-required">*</span></label>
+                    <input type="date" id="pgDob" class="form-control" min="1900-01-01">
+                  </div>
+                  <div class="form-group">
+                    <label for="pgTob">Time of Birth</label>
+                    <input type="time" id="pgTob" class="form-control">
+                  </div>
+                </div>
+
+                <label class="prompt-check">
+                  <input type="checkbox" id="pgTimeUnknown">
+                  <span>I don't know my exact birth time</span>
+                </label>
+
+                <div class="prompt-row">
+                  <div class="form-group">
+                    <label for="pgPob">Place of Birth <span class="prompt-required">*</span></label>
+                    <input type="text" id="pgPob" class="form-control" placeholder="e.g. Jaipur, Rajasthan, India" maxlength="80">
+                  </div>
+                  <div class="form-group">
+                    <label for="pgFocus">Focus Area</label>
+                    <select id="pgFocus" class="form-control">
+                      <option>General life overview</option>
+                      <option>Career and job</option>
+                      <option>Business and entrepreneurship</option>
+                      <option>Money and investments</option>
+                      <option>Marriage and relationships</option>
+                      <option>Health and wellbeing</option>
+                      <option>Education and studies</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Shared fields -->
+              <div class="form-group">
+                <label for="pgQuestion">Your Specific Question (Optional)</label>
+                <textarea id="pgQuestion" class="form-control" rows="2" maxlength="400" placeholder="e.g. Is this a good year to change jobs?"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="pgLanguage">Answer Language</label>
+                <select id="pgLanguage" class="form-control">
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Hinglish (Hindi written in English letters)">Hinglish</option>
+                </select>
+              </div>
+
+              <p class="prompt-error" id="pgError" role="alert" hidden></p>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z"/></svg>
+                <span>Get Prompt</span>
+              </button>
+              <p class="prompt-privacy">Your details stay in your browser. Nothing is sent or stored.</p>
+            </form>
+          </div>
+
+          <!-- Output card -->
+          <div class="prompt-card prompt-output-card">
+            <div class="prompt-output-head">
+              <h3>Your Ready-to-Paste Prompt</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="pgCopyBtn" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+                <span id="pgCopyLabel">Copy Prompt</span>
+              </button>
+            </div>
+
+            <textarea id="pgOutput" class="prompt-output" readonly aria-label="Generated prompt" placeholder="Fill in the form and click Get Prompt. Your prompt will appear here, ready to copy."></textarea>
+
+            <div class="prompt-open-links" id="pgOpenLinks" hidden>
+              <span>Paste it into:</span>
+              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
+              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini</a>
+              <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude</a>
+            </div>
+
+            <div class="prompt-note">
+              <strong>Please note:</strong> AI gives a general, first-level reading and can make calculation mistakes. For a verified, personalised analysis of your floor plan or birth chart,
+              <a href="#inquiry">consult Nitesh directly</a>.
+            </div>
+          </div>
+        </div>
+
+        <!-- Paid AI Question Report offer -->
+        <div class="report-offer" id="ai-report">
+          <div class="report-offer-info">
+            <span class="badge badge-brass">Done For You</span>
+            <h3>AI Question Report</h3>
+            <div class="report-offer-price">₹250 <span>per question</span></div>
+            <p>
+              Don't want to do it yourself? Send us your birth details and your question. Our team prepares an AI prediction report, reviews it, and emails it to you as a PDF.
+            </p>
+            <ol class="report-offer-steps">
+              <li>Fill in the form and send it to us on WhatsApp.</li>
+              <li>Pay ₹250 per question. We share the payment details on WhatsApp.</li>
+              <li>Receive your reviewed AI prediction report as a PDF by email.</li>
+            </ol>
+            <p class="report-offer-note">
+              <strong>Want Nitesh to personally analyse your question?</strong> Charges for a single question personal analysis remain the same as listed under
+              <a href="#services">Services</a>.
+            </p>
+          </div>
+
+          <form id="reportOrderForm" class="report-offer-form" novalidate>
+            <div class="prompt-row">
+              <div class="form-group">
+                <label for="roName">Your Name <span class="prompt-required">*</span></label>
+                <input type="text" id="roName" class="form-control" placeholder="e.g. Rahul Sharma" maxlength="60" autocomplete="name">
+              </div>
+              <div class="form-group">
+                <label for="roEmail">Email for the PDF <span class="prompt-required">*</span></label>
+                <input type="email" id="roEmail" class="form-control" placeholder="e.g. rahul@example.com" maxlength="100" autocomplete="email">
+              </div>
+            </div>
+
+            <div class="prompt-row">
+              <div class="form-group">
+                <label for="roDob">Date of Birth <span class="prompt-required">*</span></label>
+                <input type="date" id="roDob" class="form-control" min="1900-01-01">
+              </div>
+              <div class="form-group">
+                <label for="roTob">Time of Birth</label>
+                <input type="time" id="roTob" class="form-control">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="roPob">Place of Birth <span class="prompt-required">*</span></label>
+              <input type="text" id="roPob" class="form-control" placeholder="e.g. Jaipur, Rajasthan, India" maxlength="80">
+            </div>
+
+            <div class="form-group">
+              <label for="roQuestion">Your Question <span class="prompt-required">*</span></label>
+              <textarea id="roQuestion" class="form-control" rows="2" maxlength="400" placeholder="e.g. Is this a good year to change jobs?"></textarea>
+            </div>
+
+            <p class="prompt-error" id="roError" role="alert" hidden></p>
+
+            <button type="submit" class="btn btn-whatsapp" style="width: 100%;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
+              <span>Order Report on WhatsApp</span>
+            </button>
+            <p class="prompt-privacy">Opens WhatsApp with your details filled in. Leave the birth time empty if you don't know it.</p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
          Spatial Energy Alignment for Modern Architecture
          ====================================================================== -->
     <section class="section vastu-spaces-section" id="vastu-spaces">
@@ -512,238 +748,6 @@
             <span>Read on Medium</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17l9.2-9.2M17 17V7H7"/></svg>
           </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         Free AI Prompt Generator (Vastu / Vedic Astrology)
-         ====================================================================== -->
-    <section class="section prompt-builder-section" id="ai-prompt">
-      <div class="container">
-        <div class="section-header">
-          <div class="section-subtitle">Free Tool</div>
-          <h2 class="section-title">AI Prompt Generator for Vastu & Astrology</h2>
-          <p class="section-desc">
-            Enter your details, click <strong>Get Prompt</strong>, then copy and paste it into ChatGPT, Gemini, or any AI assistant for an instant first-level reading.
-          </p>
-        </div>
-
-        <div class="prompt-builder-grid">
-          <!-- Input card -->
-          <div class="prompt-card">
-            <div class="prompt-tabs" role="group" aria-label="Choose prompt type">
-              <button type="button" class="prompt-tab active" data-mode="vastu" aria-pressed="true">Vastu for My Space</button>
-              <button type="button" class="prompt-tab" data-mode="astro" aria-pressed="false">Vedic Astrology</button>
-            </div>
-
-            <form id="promptBuilderForm" novalidate>
-              <!-- Vastu fields -->
-              <div class="prompt-fields" data-fields="vastu">
-                <div class="prompt-row">
-                  <div class="form-group">
-                    <label for="pgPropertyType">Property Type</label>
-                    <select id="pgPropertyType" class="form-control">
-                      <option>Apartment / Flat</option>
-                      <option>Independent House / Villa</option>
-                      <option>Office / Corporate Space</option>
-                      <option>Shop / Retail Outlet</option>
-                      <option>Factory / Industrial Unit</option>
-                      <option>Vacant Plot</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="pgFacing">Main Entrance Facing</label>
-                    <select id="pgFacing" class="form-control">
-                      <option>North</option>
-                      <option>North-East</option>
-                      <option>East</option>
-                      <option>South-East</option>
-                      <option>South</option>
-                      <option>South-West</option>
-                      <option>West</option>
-                      <option>North-West</option>
-                      <option value="Not sure">Not sure</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="prompt-row">
-                  <div class="form-group">
-                    <label for="pgCity">City / Location (Optional)</label>
-                    <input type="text" id="pgCity" class="form-control" placeholder="e.g. Gurgaon, India" maxlength="80">
-                  </div>
-                  <div class="form-group">
-                    <label for="pgConcern">Main Concern</label>
-                    <select id="pgConcern" class="form-control">
-                      <option>General Vastu check of the whole space</option>
-                      <option>Finances and cash flow</option>
-                      <option>Career or business growth</option>
-                      <option>Health and energy levels</option>
-                      <option>Relationships and family harmony</option>
-                      <option>Sleep and peace of mind</option>
-                      <option>Evaluating a property before buying or renting</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="pgRooms">Room Placements <span class="prompt-required">*</span></label>
-                  <textarea id="pgRooms" class="form-control" rows="3" maxlength="600" placeholder="e.g. Kitchen in South-East, master bedroom in South-West, toilet in North-East, pooja room in East..."></textarea>
-                </div>
-
-                <label class="prompt-check">
-                  <input type="checkbox" id="pgNoDemolition" checked>
-                  <span>Suggest only non-demolition remedies</span>
-                </label>
-              </div>
-
-              <!-- Astrology fields -->
-              <div class="prompt-fields" data-fields="astro" hidden>
-                <div class="prompt-row">
-                  <div class="form-group">
-                    <label for="pgDob">Date of Birth <span class="prompt-required">*</span></label>
-                    <input type="date" id="pgDob" class="form-control" min="1900-01-01">
-                  </div>
-                  <div class="form-group">
-                    <label for="pgTob">Time of Birth</label>
-                    <input type="time" id="pgTob" class="form-control">
-                  </div>
-                </div>
-
-                <label class="prompt-check">
-                  <input type="checkbox" id="pgTimeUnknown">
-                  <span>I don't know my exact birth time</span>
-                </label>
-
-                <div class="prompt-row">
-                  <div class="form-group">
-                    <label for="pgPob">Place of Birth <span class="prompt-required">*</span></label>
-                    <input type="text" id="pgPob" class="form-control" placeholder="e.g. Jaipur, Rajasthan, India" maxlength="80">
-                  </div>
-                  <div class="form-group">
-                    <label for="pgFocus">Focus Area</label>
-                    <select id="pgFocus" class="form-control">
-                      <option>General life overview</option>
-                      <option>Career and job</option>
-                      <option>Business and entrepreneurship</option>
-                      <option>Money and investments</option>
-                      <option>Marriage and relationships</option>
-                      <option>Health and wellbeing</option>
-                      <option>Education and studies</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Shared fields -->
-              <div class="form-group">
-                <label for="pgQuestion">Your Specific Question (Optional)</label>
-                <textarea id="pgQuestion" class="form-control" rows="2" maxlength="400" placeholder="e.g. Is this a good year to change jobs?"></textarea>
-              </div>
-
-              <div class="form-group">
-                <label for="pgLanguage">Answer Language</label>
-                <select id="pgLanguage" class="form-control">
-                  <option value="English">English</option>
-                  <option value="Hindi">Hindi</option>
-                  <option value="Hinglish (Hindi written in English letters)">Hinglish</option>
-                </select>
-              </div>
-
-              <p class="prompt-error" id="pgError" role="alert" hidden></p>
-
-              <button type="submit" class="btn btn-primary" style="width: 100%;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z"/></svg>
-                <span>Get Prompt</span>
-              </button>
-              <p class="prompt-privacy">Your details stay in your browser. Nothing is sent or stored.</p>
-            </form>
-          </div>
-
-          <!-- Output card -->
-          <div class="prompt-card prompt-output-card">
-            <div class="prompt-output-head">
-              <h3>Your Ready-to-Paste Prompt</h3>
-              <button type="button" class="btn btn-outline btn-sm" id="pgCopyBtn" disabled>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
-                <span id="pgCopyLabel">Copy Prompt</span>
-              </button>
-            </div>
-
-            <textarea id="pgOutput" class="prompt-output" readonly aria-label="Generated prompt" placeholder="Fill in the form and click Get Prompt. Your prompt will appear here, ready to copy."></textarea>
-
-            <div class="prompt-open-links" id="pgOpenLinks" hidden>
-              <span>Paste it into:</span>
-              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
-              <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini</a>
-              <a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude</a>
-            </div>
-
-            <div class="prompt-note">
-              <strong>Please note:</strong> AI gives a general, first-level reading and can make calculation mistakes. For a verified, personalised analysis of your floor plan or birth chart,
-              <a href="#inquiry">consult Nitesh directly</a>.
-            </div>
-          </div>
-        </div>
-
-        <!-- Paid AI Question Report offer -->
-        <div class="report-offer" id="ai-report">
-          <div class="report-offer-info">
-            <span class="badge badge-brass">Done For You</span>
-            <h3>AI Question Report</h3>
-            <div class="report-offer-price">₹250 <span>per question</span></div>
-            <p>
-              Don't want to do it yourself? Send us your birth details and your question. Our team prepares an AI prediction report, reviews it, and emails it to you as a PDF.
-            </p>
-            <ol class="report-offer-steps">
-              <li>Fill in the form and send it to us on WhatsApp.</li>
-              <li>Pay ₹250 per question. We share the payment details on WhatsApp.</li>
-              <li>Receive your reviewed AI prediction report as a PDF by email.</li>
-            </ol>
-          </div>
-
-          <form id="reportOrderForm" class="report-offer-form" novalidate>
-            <div class="prompt-row">
-              <div class="form-group">
-                <label for="roName">Your Name <span class="prompt-required">*</span></label>
-                <input type="text" id="roName" class="form-control" placeholder="e.g. Rahul Sharma" maxlength="60" autocomplete="name">
-              </div>
-              <div class="form-group">
-                <label for="roEmail">Email for the PDF <span class="prompt-required">*</span></label>
-                <input type="email" id="roEmail" class="form-control" placeholder="e.g. rahul@example.com" maxlength="100" autocomplete="email">
-              </div>
-            </div>
-
-            <div class="prompt-row">
-              <div class="form-group">
-                <label for="roDob">Date of Birth <span class="prompt-required">*</span></label>
-                <input type="date" id="roDob" class="form-control" min="1900-01-01">
-              </div>
-              <div class="form-group">
-                <label for="roTob">Time of Birth</label>
-                <input type="time" id="roTob" class="form-control">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="roPob">Place of Birth <span class="prompt-required">*</span></label>
-              <input type="text" id="roPob" class="form-control" placeholder="e.g. Jaipur, Rajasthan, India" maxlength="80">
-            </div>
-
-            <div class="form-group">
-              <label for="roQuestion">Your Question <span class="prompt-required">*</span></label>
-              <textarea id="roQuestion" class="form-control" rows="2" maxlength="400" placeholder="e.g. Is this a good year to change jobs?"></textarea>
-            </div>
-
-            <p class="prompt-error" id="roError" role="alert" hidden></p>
-
-            <button type="submit" class="btn btn-whatsapp" style="width: 100%;">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>
-              <span>Order Report on WhatsApp</span>
-            </button>
-            <p class="prompt-privacy">Opens WhatsApp with your details filled in. Leave the birth time empty if you don't know it.</p>
-          </form>
         </div>
       </div>
     </section>
