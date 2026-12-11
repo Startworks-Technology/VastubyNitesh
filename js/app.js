@@ -43,6 +43,7 @@ function initNavigation() {
       navLinks.classList.toggle("mobile-open");
       const isOpen = navLinks.classList.contains("mobile-open");
       toggleBtn.innerHTML = isOpen ? "✕" : "☰";
+      toggleBtn.setAttribute("aria-expanded", String(isOpen));
     });
 
     // Close when clicking a link
@@ -50,8 +51,34 @@ function initNavigation() {
       link.addEventListener("click", () => {
         navLinks.classList.remove("mobile-open");
         toggleBtn.innerHTML = "☰";
+        toggleBtn.setAttribute("aria-expanded", "false");
       });
     });
+  }
+
+  // Soft shadow once the page is scrolled, so the bar separates from content
+  const navbar = document.getElementById("navbar");
+  if (navbar) {
+    const onScroll = () => navbar.classList.toggle("scrolled", window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  // Highlight the menu link for the section currently on screen
+  if (navLinks && "IntersectionObserver" in window) {
+    const linkById = new Map();
+    navLinks.querySelectorAll('a[href^="#"]').forEach(a => linkById.set(a.getAttribute("href").slice(1), a));
+
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        linkById.forEach(a => a.classList.remove("active"));
+        const link = linkById.get(entry.target.id);
+        if (link) link.classList.add("active");
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" }); // a thin band across the middle of the screen
+
+    document.querySelectorAll("main > section[id]").forEach(section => spy.observe(section));
   }
 
   // Header quick WhatsApp button
