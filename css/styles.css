@@ -1536,6 +1536,41 @@ button {
   color: var(--accent-terracotta);
 }
 
+.place-field {
+  position: relative;
+}
+
+.place-suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  margin: 0.25rem 0 0;
+  padding: 0.3rem;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+
+.place-suggest li {
+  padding: 0.55rem 0.7rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.place-suggest li:hover,
+.place-suggest li.active {
+  background-color: var(--primary-pale);
+  color: var(--primary-dark);
+}
+
 .prompt-info {
   margin-bottom: 1.1rem;
   padding: 0.85rem 1rem;

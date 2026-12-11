@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initInquiryForm();
   initPromptBuilder();
   initReportOrderForm();
+  initPlaceSearch();
   initFaqAccordion();
   initFloatingWhatsApp();
   initModal();
@@ -385,6 +386,120 @@ function todayIso() {
 }
 
 /* ==========================================================================
+   Place Search - suggestions for birth place / current place fields
+   ========================================================================== */
+// Typed text plus coordinates when a suggestion was picked, e.g.
+// "Jaipur, Rajasthan, India (26.92°N, 75.82°E)". Coordinates help the AI cast the chart.
+function placeLabel(input) {
+  const text = input.value.replace(/\s+/g, " ").trim();
+  const lat = parseFloat(input.dataset.lat);
+  const lon = parseFloat(input.dataset.lon);
+  if (Number.isNaN(lat) || Number.isNaN(lon)) return text;
+  const fmt = (v, pos, neg) => `${Math.abs(v).toFixed(2)}°${v >= 0 ? pos : neg}`;
+  return `${text} (${fmt(lat, "N", "S")}, ${fmt(lon, "E", "W")})`;
+}
+
+function initPlaceSearch() {
+  // Photon: free OpenStreetMap place search. Only the typed place name is sent.
+  const ENDPOINT = "https://photon.komoot.io/api/";
+
+  document.querySelectorAll("input[data-place-search]").forEach(input => {
+    const wrap = input.parentElement;
+    wrap.classList.add("place-field");
+
+    const list = document.createElement("ul");
+    list.className = "place-suggest";
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    wrap.appendChild(list);
+
+    let timer = null;
+    let requestId = 0;
+    let items = [];
+    let activeIndex = -1;
+
+    const close = () => { list.hidden = true; activeIndex = -1; };
+
+    const choose = (item) => {
+      input.value = item.label;
+      input.dataset.lat = item.lat;
+      input.dataset.lon = item.lon;
+      close();
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    const render = () => {
+      list.innerHTML = "";
+      items.forEach((item, i) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.textContent = item.label; // textContent: place names are never treated as HTML
+        li.classList.toggle("active", i === activeIndex);
+        // mousedown fires before the input loses focus, so the pick is not lost
+        li.addEventListener("mousedown", (e) => { e.preventDefault(); choose(item); });
+        list.appendChild(li);
+      });
+      list.hidden = items.length === 0;
+    };
+
+    const search = async (query) => {
+      const id = ++requestId;
+      try {
+        const url = `${ENDPOINT}?q=${encodeURIComponent(query)}&limit=6&lang=en&layer=city&layer=district&layer=locality&layer=county`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Place search failed: ${res.status}`);
+        const data = await res.json();
+        if (id !== requestId) return; // a newer search has started
+
+        const seen = new Set();
+        items = (data.features || []).map(f => {
+          const p = f.properties || {};
+          const label = [p.name, p.state, p.country].filter(Boolean).join(", ");
+          const [lon, lat] = (f.geometry && f.geometry.coordinates) || [];
+          return { label, lat, lon };
+        }).filter(item => {
+          if (!item.label || typeof item.lat !== "number" || seen.has(item.label)) return false;
+          seen.add(item.label);
+          return true;
+        });
+        activeIndex = -1;
+        render();
+      } catch (err) {
+        // Suggestions are a convenience: if the service is down the visitor can still type the place
+        if (id === requestId) { items = []; close(); }
+      }
+    };
+
+    input.addEventListener("input", () => {
+      // Edited by hand: the stored coordinates no longer match the text
+      delete input.dataset.lat;
+      delete input.dataset.lon;
+      clearTimeout(timer);
+      const query = input.value.trim();
+      if (query.length < 3) { requestId++; items = []; close(); return; }
+      timer = setTimeout(() => search(query), 300);
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (list.hidden || items.length === 0) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        activeIndex = (activeIndex + step + items.length) % items.length;
+        render();
+      } else if (e.key === "Enter" && activeIndex >= 0) {
+        e.preventDefault();
+        choose(items[activeIndex]);
+      } else if (e.key === "Escape") {
+        close();
+      }
+    });
+
+    input.addEventListener("blur", close);
+  });
+}
+
+/* ==========================================================================
    Paid AI Question Report - WhatsApp Order Form
    ========================================================================== */
 function initReportOrderForm() {
@@ -454,7 +569,6 @@ function initPromptBuilder() {
   const errorEl = $("pgError");
   const openLinks = $("pgOpenLinks");
   const tob = $("pgTob");
-  const timeUnknown = $("pgTimeUnknown");
   const question = $("pgQuestion");
   let mode = "vastu";
 
@@ -497,11 +611,6 @@ function initPromptBuilder() {
 
   tabs.forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
   question.placeholder = questionHints[mode];
-
-  timeUnknown.addEventListener("change", () => {
-    tob.disabled = timeUnknown.checked;
-    if (timeUnknown.checked) tob.value = "";
-  });
 
   // Collapse whitespace so pasted text cannot break the prompt layout
   const clean = (el) => el.value.replace(/\s+/g, " ").trim();
@@ -564,30 +673,25 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
     if (!dob) return { error: "Please enter your date of birth.", focus: $("pgDob") };
     if (dob > todayIso()) return { error: "Date of birth cannot be in the future.", focus: $("pgDob") };
     if (!pob) return { error: "Please enter your place of birth.", focus: $("pgPob") };
-    if (!timeUnknown.checked && !tob.value) {
-      return { error: "Please enter your birth time, or tick the box if you don't know it.", focus: tob };
+    if (!tob.value) {
+      return { error: "Please enter your birth time. If you don't know it, use the Prashna Kundali tab instead.", focus: tob };
     }
 
     const ask = clean(question);
-    const timeKnown = !timeUnknown.checked;
 
     const details = [
       `- Date of birth: ${formatDate(dob)}`,
-      `- Time of birth: ${timeKnown ? formatTime(tob.value) : "Not known"}`,
-      `- Place of birth: ${pob}`,
+      `- Time of birth: ${formatTime(tob.value)}`,
+      `- Place of birth: ${placeLabel($("pgPob"))}`,
       `- Focus area: ${$("pgFocus").value}`,
       ask ? `- My specific question: ${ask}` : null
     ].filter(Boolean).join("\n");
 
     const headings = [
       ask ? "Direct Answer - answer my specific question in 1 to 2 sentences." : null,
-      timeKnown
-        ? "Chart Snapshot - my Lagna (ascendant), Moon sign (Rashi) and birth Nakshatra."
-        : "Chart Snapshot - my Moon sign (Rashi) and birth Nakshatra. My birth time is not known, so do not assume an ascendant.",
+      "Chart Snapshot - my Lagna (ascendant), Moon sign (Rashi) and birth Nakshatra.",
       "Current Period - my Vimshottari Mahadasha and Antardasha, and what they mean for my focus area.",
-      timeKnown
-        ? "D60 Deity Insight - from my D60 (Shashtiamsa) chart, name the Shashtiamsa deity of my Lagna and of the planet that matters most for my focus area, and what each one indicates."
-        : "D60 Deity Insight - the D60 (Shashtiamsa) chart needs an exact birth time, so say in one line that it cannot be read here.",
+      "D60 Deity Insight - from my D60 (Shashtiamsa) chart, name the Shashtiamsa deity of my Lagna and of the planet that matters most for my focus area, and what each one indicates.",
       "Next 12 Months - the more favourable and the more cautious periods.",
       "Guidance - simple, practical remedies and habits. No expensive rituals or gemstones."
     ].filter(Boolean).map((h, i) => `${i + 1}. ${h}`).join("\n");
@@ -632,7 +736,7 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
 I do not know my birth details, so cast a Prashna Kundali for the moment of this question:
 - Date: ${formatDate(todayIso())}
 - Time: ${timeLabel}
-- Place: ${place}
+- Place: ${placeLabel($("pgPrashnaPlace"))}
 - Question is about: ${$("pgPrashnaTopic").value}
 - My question: ${ask}
 
