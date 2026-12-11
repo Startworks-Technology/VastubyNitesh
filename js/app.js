@@ -10,6 +10,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initBlogPreview();
   initTestimonials();
   initInquiryForm();
+  initPromptBuilder();
+  initReportOrderForm();
   initFaqAccordion();
   initFloatingWhatsApp();
   initModal();
@@ -279,6 +281,261 @@ ${notes ? `Additional details: ${notes}` : 'Please share the consultation proces
       handleWhatsAppClick(composedMessage);
     });
   }
+}
+
+/* ==========================================================================
+   Birth Detail Formatting Helpers
+   ========================================================================== */
+// "1990-08-15" -> "15 August 1990" (unambiguous across DD/MM and MM/DD readers)
+function formatDate(iso) {
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${months[m - 1]} ${y}`;
+}
+
+// "14:05" -> "2:05 PM (local time at birthplace)"
+function formatTime(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const suffix = h >= 12 ? "PM" : "AM";
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${suffix} (local time at birthplace)`;
+}
+
+function todayIso() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+/* ==========================================================================
+   Paid AI Question Report - WhatsApp Order Form
+   ========================================================================== */
+function initReportOrderForm() {
+  const form = document.getElementById("reportOrderForm");
+  if (!form) return;
+
+  const $ = (id) => document.getElementById(id);
+  const errorEl = $("roError");
+  const clean = (el) => el.value.replace(/\s+/g, " ").trim();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const name = clean($("roName"));
+    const email = clean($("roEmail"));
+    const dob = $("roDob").value;
+    const tob = $("roTob").value;
+    const pob = clean($("roPob"));
+    const ask = clean($("roQuestion"));
+
+    let problem = null;
+    if (!name) problem = ["Please enter your name.", "roName"];
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problem = ["Please enter a valid email address for the PDF.", "roEmail"];
+    else if (!dob) problem = ["Please enter your date of birth.", "roDob"];
+    else if (dob > todayIso()) problem = ["Date of birth cannot be in the future.", "roDob"];
+    else if (!pob) problem = ["Please enter your place of birth.", "roPob"];
+    else if (!ask) problem = ["Please type your question.", "roQuestion"];
+
+    if (problem) {
+      errorEl.textContent = problem[0];
+      errorEl.hidden = false;
+      $(problem[1]).focus();
+      return;
+    }
+    errorEl.hidden = true;
+
+    handleWhatsAppClick(`Namaste Nitesh ji,
+I would like to order the *AI Question Report (₹250 per question)*.
+
+Name: ${name}
+Email: ${email}
+Date of birth: ${formatDate(dob)}
+Time of birth: ${tob ? formatTime(tob) : "Not known"}
+Place of birth: ${pob}
+
+My question: ${ask}
+
+Please share the payment details.`);
+  });
+}
+
+/* ==========================================================================
+   AI Prompt Generator
+   ========================================================================== */
+function initPromptBuilder() {
+  const form = document.getElementById("promptBuilderForm");
+  if (!form) return;
+
+  const $ = (id) => document.getElementById(id);
+  const tabs = document.querySelectorAll(".prompt-tab");
+  const fieldGroups = document.querySelectorAll(".prompt-fields");
+  const output = $("pgOutput");
+  const copyBtn = $("pgCopyBtn");
+  const copyLabel = $("pgCopyLabel");
+  const errorEl = $("pgError");
+  const openLinks = $("pgOpenLinks");
+  const tob = $("pgTob");
+  const timeUnknown = $("pgTimeUnknown");
+  const question = $("pgQuestion");
+  let mode = "vastu";
+
+  const questionHints = {
+    vastu: "e.g. Why is cash flow stuck since we moved into this flat?",
+    astro: "e.g. Is this a good year to change jobs?"
+  };
+
+  function clearResult() {
+    output.value = "";
+    copyBtn.disabled = true;
+    openLinks.hidden = true;
+    errorEl.hidden = true;
+  }
+
+  function setMode(next) {
+    mode = next;
+    tabs.forEach(t => {
+      const on = t.dataset.mode === mode;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-pressed", String(on));
+    });
+    fieldGroups.forEach(g => { g.hidden = g.dataset.fields !== mode; });
+    question.placeholder = questionHints[mode];
+    clearResult();
+  }
+
+  tabs.forEach(t => t.addEventListener("click", () => setMode(t.dataset.mode)));
+  question.placeholder = questionHints[mode];
+
+  timeUnknown.addEventListener("change", () => {
+    tob.disabled = timeUnknown.checked;
+    if (timeUnknown.checked) tob.value = "";
+  });
+
+  // Collapse whitespace so pasted text cannot break the prompt layout
+  const clean = (el) => el.value.replace(/\s+/g, " ").trim();
+
+  function buildVastuPrompt() {
+    const rooms = clean($("pgRooms"));
+    if (!rooms) return { error: "Please describe where your main rooms are placed.", focus: $("pgRooms") };
+
+    const facing = $("pgFacing").value;
+    const city = clean($("pgCity"));
+    const ask = clean(question);
+    const noDemolition = $("pgNoDemolition").checked;
+
+    const details = [
+      `- Property type: ${$("pgPropertyType").value}`,
+      `- Main entrance facing: ${facing === "Not sure" ? "Not sure (please tell me how to find it with a phone compass)" : facing}`,
+      city ? `- Location: ${city}` : null,
+      `- Room placements: ${rooms}`,
+      `- Main concern: ${$("pgConcern").value}`,
+      ask ? `- My specific question: ${ask}` : null
+    ].filter(Boolean).join("\n");
+
+    const remedyLine = noDemolition
+      ? "Suggest only non-demolition remedies (placement changes, colours, lighting, metals, plants, mirrors, decluttering). Do not suggest breaking walls or structural changes."
+      : "Suggest remedies in order of effort, starting with simple non-structural changes before any structural ones.";
+
+    return {
+      text: `Act as an experienced Vastu Shastra consultant who gives practical advice for modern homes and workplaces.
+
+My property details:
+${details}
+
+Please do the following:
+1. Assess the main entrance and each room placement using the 16 Vastu zones and the five elements (Pancha Tattva). For each one, say whether it is favourable, neutral, or needs attention, and why.
+2. List the top 3 imbalances most likely linked to my main concern, in order of priority.
+3. ${remedyLine}
+4. Give me a simple action plan: what to do this week, and what to do this month.
+5. Tell me what extra information (floor plan, exact compass degrees, room sizes) would make your analysis more accurate, and ask me for anything important that is missing.
+
+Use clear, simple language without jargon. If something cannot be judged from these details, say so instead of guessing. Answer in ${$("pgLanguage").value}.`
+    };
+  }
+
+  function buildAstroPrompt() {
+    const dob = $("pgDob").value;
+    const pob = clean($("pgPob"));
+    if (!dob) return { error: "Please enter your date of birth.", focus: $("pgDob") };
+    if (dob > todayIso()) return { error: "Date of birth cannot be in the future.", focus: $("pgDob") };
+    if (!pob) return { error: "Please enter your place of birth.", focus: $("pgPob") };
+    if (!timeUnknown.checked && !tob.value) {
+      return { error: "Please enter your birth time, or tick the box if you don't know it.", focus: tob };
+    }
+
+    const ask = clean(question);
+    const timeKnown = !timeUnknown.checked;
+
+    const details = [
+      `- Date of birth: ${formatDate(dob)}`,
+      `- Time of birth: ${timeKnown ? formatTime(tob.value) : "Not known"}`,
+      `- Place of birth: ${pob}`,
+      `- Focus area: ${$("pgFocus").value}`,
+      ask ? `- My specific question: ${ask}` : null
+    ].filter(Boolean).join("\n");
+
+    const chartLine = timeKnown
+      ? "Work out my Lagna (ascendant), Moon sign (Rashi), and birth Nakshatra, and show the planetary positions by house."
+      : "My birth time is not known, so do not assume an ascendant. Base the reading on my Moon sign (Rashi), birth Nakshatra, and planetary positions by sign, and tell me which conclusions would need an exact birth time.";
+
+    return {
+      text: `Act as an experienced Vedic astrologer (Jyotish). Use the sidereal zodiac with Lahiri ayanamsa.
+
+My birth details:
+${details}
+
+Please do the following:
+1. ${chartLine}
+2. Identify my current Vimshottari Mahadasha and Antardasha, and explain what this period means for my focus area.
+3. Point out the main strengths and challenges in my chart related to my focus area.
+4. Describe the outlook for the next 12 months, with the more favourable and more cautious periods.
+5. Suggest simple, practical remedies and habits. Avoid expensive rituals or gemstones unless clearly justified.
+
+Show the chart positions you calculated so I can verify them. If you cannot calculate something precisely, say so clearly instead of guessing. Use clear, simple language. Answer in ${$("pgLanguage").value}.`
+    };
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const result = mode === "vastu" ? buildVastuPrompt() : buildAstroPrompt();
+
+    if (result.error) {
+      clearResult();
+      errorEl.textContent = result.error;
+      errorEl.hidden = false;
+      result.focus.focus();
+      return;
+    }
+
+    errorEl.hidden = true;
+    output.value = result.text;
+    output.scrollTop = 0;
+    copyBtn.disabled = false;
+    openLinks.hidden = false;
+    copyLabel.textContent = "Copy Prompt";
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      output.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+
+  let copyTimer;
+  copyBtn.addEventListener("click", async () => {
+    if (!output.value) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(output.value);
+      copied = true;
+    } catch (err) {
+      // Older browsers / blocked clipboard permission
+      output.select();
+      try { copied = document.execCommand("copy"); } catch (err2) { copied = false; }
+    }
+    copyLabel.textContent = copied ? "Copied!" : "Press Ctrl+C to copy";
+    copyBtn.classList.toggle("copied", copied);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => {
+      copyLabel.textContent = "Copy Prompt";
+      copyBtn.classList.remove("copied");
+    }, 2200);
+  });
 }
 
 /* ==========================================================================
