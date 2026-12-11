@@ -460,8 +460,10 @@ function initPromptBuilder() {
 
   const questionHints = {
     vastu: "e.g. Why is cash flow stuck since we moved into this flat?",
-    astro: "e.g. Is this a good year to change jobs?"
+    astro: "e.g. Is this a good year to change jobs?",
+    prashna: "e.g. Will I get the job I interviewed for this week?"
   };
+  const questionFlag = $("pgQuestionFlag");
 
   // The prompt is kept in memory only; visitors copy it, they do not read it on the page
   let currentPrompt = "";
@@ -487,6 +489,9 @@ function initPromptBuilder() {
     });
     fieldGroups.forEach(g => { g.hidden = g.dataset.fields !== mode; });
     question.placeholder = questionHints[mode];
+    // Prashna answers one specific question, so there it is required
+    questionFlag.textContent = mode === "prashna" ? "*" : "(Optional)";
+    questionFlag.classList.toggle("prompt-required", mode === "prashna");
     clearResult();
   }
 
@@ -501,6 +506,14 @@ function initPromptBuilder() {
   // Collapse whitespace so pasted text cannot break the prompt layout
   const clean = (el) => el.value.replace(/\s+/g, " ").trim();
 
+  // Every prompt asks for the same compact shape, so the AI returns a summary, not a long report
+  const SUMMARY_RULES = (language) => `Rules:
+- Give a SHORT SUMMARY only, not a full report. Keep the whole answer under 250 words.
+- Use exactly the headings above, in that order, with at most 3 short bullet points under each.
+- No introduction, no closing remarks, and no explanation of basic terms.
+- If something cannot be calculated or judged precisely, say so in a few words instead of guessing.
+- Answer in ${language}.`;
+
   function buildVastuPrompt() {
     const rooms = clean($("pgRooms"));
     if (!rooms) return { error: "Please describe where your main rooms are placed.", focus: $("pgRooms") };
@@ -512,7 +525,7 @@ function initPromptBuilder() {
 
     const details = [
       `- Property type: ${$("pgPropertyType").value}`,
-      `- Main entrance facing: ${facing === "Not sure" ? "Not sure (please tell me how to find it with a phone compass)" : facing}`,
+      `- Main entrance facing: ${facing === "Not sure" ? "Not sure (tell me in one line how to find it with a phone compass)" : facing}`,
       city ? `- Location: ${city}` : null,
       `- Room placements: ${rooms}`,
       `- Main concern: ${$("pgConcern").value}`,
@@ -520,8 +533,17 @@ function initPromptBuilder() {
     ].filter(Boolean).join("\n");
 
     const remedyLine = noDemolition
-      ? "Suggest only non-demolition remedies (placement changes, colours, lighting, metals, plants, mirrors, decluttering). Do not suggest breaking walls or structural changes."
-      : "Suggest remedies in order of effort, starting with simple non-structural changes before any structural ones.";
+      ? "one simple non-demolition remedy for each imbalance (placement, colours, lighting, metals, plants). No breaking of walls or structural changes."
+      : "one remedy for each imbalance, starting with the simplest non-structural option.";
+
+    const headings = [
+      ask ? "Direct Answer - answer my specific question in 1 to 2 sentences." : null,
+      "Overall Verdict - one line on how this space scores on Vastu.",
+      "What Is Working - the placements that are already favourable.",
+      "Top 3 Imbalances - in order of priority, linked to my main concern. Judge them by the 16 Vastu zones and the five elements (Pancha Tattva).",
+      `Remedies - ${remedyLine}`,
+      "Do This Week - the 2 most useful actions to start with."
+    ].filter(Boolean).map((h, i) => `${i + 1}. ${h}`).join("\n");
 
     return {
       text: `Act as an experienced Vastu Shastra consultant who gives practical advice for modern homes and workplaces.
@@ -529,14 +551,10 @@ function initPromptBuilder() {
 My property details:
 ${details}
 
-Please do the following:
-1. Assess the main entrance and each room placement using the 16 Vastu zones and the five elements (Pancha Tattva). For each one, say whether it is favourable, neutral, or needs attention, and why.
-2. List the top 3 imbalances most likely linked to my main concern, in order of priority.
-3. ${remedyLine}
-4. Give me a simple action plan: what to do this week, and what to do this month.
-5. Tell me what extra information (floor plan, exact compass degrees, room sizes) would make your analysis more accurate, and ask me for anything important that is missing.
+Reply under these headings:
+${headings}
 
-Use clear, simple language without jargon. If something cannot be judged from these details, say so instead of guessing. Answer in ${$("pgLanguage").value}.`
+${SUMMARY_RULES($("pgLanguage").value)}`
     };
   }
 
@@ -561,9 +579,18 @@ Use clear, simple language without jargon. If something cannot be judged from th
       ask ? `- My specific question: ${ask}` : null
     ].filter(Boolean).join("\n");
 
-    const chartLine = timeKnown
-      ? "Work out my Lagna (ascendant), Moon sign (Rashi), and birth Nakshatra, and show the planetary positions by house."
-      : "My birth time is not known, so do not assume an ascendant. Base the reading on my Moon sign (Rashi), birth Nakshatra, and planetary positions by sign, and tell me which conclusions would need an exact birth time.";
+    const headings = [
+      ask ? "Direct Answer - answer my specific question in 1 to 2 sentences." : null,
+      timeKnown
+        ? "Chart Snapshot - my Lagna (ascendant), Moon sign (Rashi) and birth Nakshatra."
+        : "Chart Snapshot - my Moon sign (Rashi) and birth Nakshatra. My birth time is not known, so do not assume an ascendant.",
+      "Current Period - my Vimshottari Mahadasha and Antardasha, and what they mean for my focus area.",
+      timeKnown
+        ? "D60 Deity Insight - from my D60 (Shashtiamsa) chart, name the Shashtiamsa deity of my Lagna and of the planet that matters most for my focus area, and what each one indicates."
+        : "D60 Deity Insight - the D60 (Shashtiamsa) chart needs an exact birth time, so say in one line that it cannot be read here.",
+      "Next 12 Months - the more favourable and the more cautious periods.",
+      "Guidance - simple, practical remedies and habits. No expensive rituals or gemstones."
+    ].filter(Boolean).map((h, i) => `${i + 1}. ${h}`).join("\n");
 
     return {
       text: `Act as an experienced Vedic astrologer (Jyotish). Use the sidereal zodiac with Lahiri ayanamsa.
@@ -571,20 +598,59 @@ Use clear, simple language without jargon. If something cannot be judged from th
 My birth details:
 ${details}
 
-Please do the following:
-1. ${chartLine}
-2. Identify my current Vimshottari Mahadasha and Antardasha, and explain what this period means for my focus area.
-3. Point out the main strengths and challenges in my chart related to my focus area.
-4. Describe the outlook for the next 12 months, with the more favourable and more cautious periods.
-5. Suggest simple, practical remedies and habits. Avoid expensive rituals or gemstones unless clearly justified.
+Reply under these headings:
+${headings}
 
-Show the chart positions you calculated so I can verify them. If you cannot calculate something precisely, say so clearly instead of guessing. Use clear, simple language. Answer in ${$("pgLanguage").value}.`
+${SUMMARY_RULES($("pgLanguage").value)}`
+    };
+  }
+
+  // "UTC+05:30" for the visitor's own clock, so the AI knows which time zone the moment is in
+  function utcOffsetLabel(date) {
+    const mins = -date.getTimezoneOffset();
+    const sign = mins >= 0 ? "+" : "-";
+    const abs = Math.abs(mins);
+    return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+  }
+
+  // Prashna (horary): no birth details needed, the chart is cast for the moment of asking
+  function buildPrashnaPrompt() {
+    const place = clean($("pgPrashnaPlace"));
+    const ask = clean(question);
+    if (!place) return { error: "Please enter the city where you are right now.", focus: $("pgPrashnaPlace") };
+    if (!ask) return { error: "Please type your question. Prashna Kundali answers one specific question.", focus: question };
+
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const h12 = now.getHours() % 12 || 12;
+    const timeLabel = `${h12}:${mm} ${now.getHours() >= 12 ? "PM" : "AM"} (${hh}:${mm}, ${utcOffsetLabel(now)})`;
+
+    return {
+      text: `Act as an experienced Vedic astrologer skilled in Prashna (horary) astrology. Use the sidereal zodiac with Lahiri ayanamsa.
+
+I do not know my birth details, so cast a Prashna Kundali for the moment of this question:
+- Date: ${formatDate(todayIso())}
+- Time: ${timeLabel}
+- Place: ${place}
+- Question is about: ${$("pgPrashnaTopic").value}
+- My question: ${ask}
+
+Reply under these headings:
+1. Direct Answer - yes, no or mixed, in 1 to 2 sentences.
+2. Prashna Chart Snapshot - the Prashna Lagna, the Moon's sign and Nakshatra, and the house and house lord that govern my question.
+3. D60 Deity Insight - from the D60 (Shashtiamsa) of this Prashna chart, name the Shashtiamsa deity of the Prashna Lagna and of the house lord for my question, and what each one indicates.
+4. Timing - when the outcome is likely to show.
+5. Guidance - simple, practical steps. No expensive rituals or gemstones.
+
+${SUMMARY_RULES($("pgLanguage").value)}`
     };
   }
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const result = mode === "vastu" ? buildVastuPrompt() : buildAstroPrompt();
+    const builders = { vastu: buildVastuPrompt, astro: buildAstroPrompt, prashna: buildPrashnaPrompt };
+    const result = builders[mode]();
 
     if (result.error) {
       clearResult();

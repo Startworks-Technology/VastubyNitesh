@@ -240,6 +240,7 @@
             <div class="prompt-tabs" role="group" aria-label="Choose prompt type">
               <button type="button" class="prompt-tab active" data-mode="vastu" aria-pressed="true">Vastu for My Space</button>
               <button type="button" class="prompt-tab" data-mode="astro" aria-pressed="false">Vedic Astrology</button>
+              <button type="button" class="prompt-tab" data-mode="prashna" aria-pressed="false">Prashna Kundali</button>
             </div>
 
             <form id="promptBuilderForm" novalidate>
@@ -341,9 +342,38 @@
                 </div>
               </div>
 
+              <!-- Prashna fields: for visitors who do not know their birth details -->
+              <div class="prompt-fields" data-fields="prashna" hidden>
+                <p class="prompt-info">
+                  <strong>Don't know your birth details?</strong> Prashna Kundali reads the chart of the moment you ask your question.
+                  Today's date and the exact time are added automatically when you click Get Prompt.
+                </p>
+
+                <div class="prompt-row">
+                  <div class="form-group">
+                    <label for="pgPrashnaPlace">Where You Are Now <span class="prompt-required">*</span></label>
+                    <input type="text" id="pgPrashnaPlace" class="form-control" placeholder="e.g. Hyderabad, India" maxlength="80">
+                  </div>
+                  <div class="form-group">
+                    <label for="pgPrashnaTopic">Question Is About</label>
+                    <select id="pgPrashnaTopic" class="form-control">
+                      <option>Career and job</option>
+                      <option>Business and entrepreneurship</option>
+                      <option>Money and investments</option>
+                      <option>Marriage and relationships</option>
+                      <option>Health and wellbeing</option>
+                      <option>Education and studies</option>
+                      <option>Property and home</option>
+                      <option>Travel or relocation</option>
+                      <option>Something else</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
               <!-- Shared fields -->
               <div class="form-group">
-                <label for="pgQuestion">Your Specific Question (Optional)</label>
+                <label for="pgQuestion">Your Specific Question <span id="pgQuestionFlag">(Optional)</span></label>
                 <textarea id="pgQuestion" class="form-control" rows="2" maxlength="400" placeholder="e.g. Is this a good year to change jobs?"></textarea>
               </div>
 
