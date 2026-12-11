@@ -920,13 +920,19 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
       // Open first, inside the click, so pop-up blockers allow the new tab
       window.open(tool.url(currentPrompt), "_blank", "noopener");
 
+      // Phones and tablets have no Ctrl key, so describe the touch way of pasting there
+      const onTouch = window.matchMedia("(pointer: coarse)").matches;
+      const pasteHow = onTouch
+        ? "tap and hold in the message box, then tap Paste"
+        : "click the message box and press Ctrl+V";
+
       copyPrompt().then(copied => {
         if (tool.prefills) {
-          openHint.textContent = `${tool.name} opened with your prompt filled in. If the box is empty, press Ctrl+V to paste.`;
+          openHint.textContent = `${tool.name} opened with your prompt filled in. If the box is empty, ${pasteHow}.`;
         } else {
           openHint.textContent = copied
-            ? `${tool.name} opened and your prompt is copied. Click the message box there and press Ctrl+V to paste.`
-            : `${tool.name} opened. Come back here, click Copy Prompt, then paste it there.`;
+            ? `${tool.name} opened and your prompt is copied. To paste it there, ${pasteHow}.`
+            : `${tool.name} opened. Come back here, ${onTouch ? "tap" : "click"} Copy Prompt, then paste it there.`;
         }
       });
     });
