@@ -631,7 +631,7 @@ function initReportOrderForm() {
     errorEl.hidden = true;
 
     handleWhatsAppClick(`Namaste Nitesh ji,
-I would like to order the *AI Question Report (₹250 per question)*.
+I would like to order the *AI Question Report (₹299 per question)*.
 
 Name: ${name}
 Email: ${email}
