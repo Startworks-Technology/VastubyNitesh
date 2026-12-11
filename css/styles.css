@@ -344,9 +344,9 @@ button {
 }
 
 .brand-text span {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--primary);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 600;
 }
@@ -354,7 +354,7 @@ button {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 0.15rem;
+  gap: 1.75rem;
   list-style: none;
 }
 
@@ -362,24 +362,139 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.5rem 0.7rem;
-  border-radius: var(--radius-full);
-  font-size: 0.86rem;
+  position: relative;
+  padding: 0.4rem 0;
+  font-size: 0.9rem;
   font-weight: 500;
   color: var(--text-body);
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+  transition: color 0.2s ease;
   white-space: nowrap;
 }
 
-.nav-links a:hover {
-  color: var(--primary-dark);
-  background-color: var(--primary-pale);
+/* Thin underline that grows on hover and stays for the current section */
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
 }
 
+.nav-links a:hover,
 .nav-links a.active {
   color: var(--primary-dark);
-  background-color: var(--primary-soft);
-  font-weight: 600;
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+  transform: scaleX(1);
+}
+
+.nav-actions .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* "More" dropdown */
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-body);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.nav-dropdown-toggle svg {
+  transition: transform 0.2s ease;
+}
+
+.nav-dropdown-toggle:hover,
+.nav-dropdown.open .nav-dropdown-toggle {
+  color: var(--primary-dark);
+}
+
+.nav-dropdown.open .nav-dropdown-toggle svg {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown-toggle:focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: 2px;
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  min-width: 190px;
+  padding: 0.4rem;
+  list-style: none;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+  z-index: 10;
+}
+
+/* First item in the bar: open towards the right instead */
+.nav-dropdown-left .nav-dropdown-menu {
+  left: 0;
+  right: auto;
+  min-width: 230px;
+}
+
+/* Invisible bridge so the menu stays open while the mouse crosses the gap */
+.nav-dropdown-menu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.7rem;
+  height: 0.7rem;
+}
+
+.nav-dropdown.open .nav-dropdown-menu,
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown:focus-within .nav-dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.nav-links .nav-dropdown-menu a {
+  display: flex;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+}
+
+.nav-links .nav-dropdown-menu a::after {
+  display: none;
+}
+
+.nav-links .nav-dropdown-menu a:hover,
+.nav-links .nav-dropdown-menu a.active {
+  background-color: var(--primary-pale);
 }
 
 .nav-links a:focus-visible,
@@ -388,24 +503,21 @@ button {
   outline-offset: 2px;
 }
 
-/* Same shape as the other links; only the colour and a small dot set it apart */
-.nav-links .nav-highlight a {
+/* AI Tools: same shape as the other links; only the colour and a small dot set it apart */
+.nav-highlight .nav-dropdown-toggle,
+.nav-highlight .nav-dropdown-toggle:hover,
+.nav-highlight.open .nav-dropdown-toggle {
   color: var(--accent-copper);
   font-weight: 600;
 }
 
-.nav-links .nav-highlight a::before {
+.nav-highlight .nav-dropdown-toggle::before {
   content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background-color: var(--accent-terracotta);
   flex-shrink: 0;
-}
-
-.nav-links .nav-highlight a:hover,
-.nav-links .nav-highlight a.active {
-  color: var(--accent-copper);
 }
 
 .nav-actions {
@@ -1108,8 +1220,17 @@ button {
 }
 
 .testimonials-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  align-items: flex-start;
+  gap: 1.75rem;
+}
+
+/* Columns are built in app.js; cards stack at their natural height */
+.testimonials-column {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 1.75rem;
 }
 
@@ -1548,6 +1669,40 @@ button {
   text-decoration: underline;
 }
 
+/* Stand-alone AI tool pages */
+.tool-page-section {
+  padding-top: 3.5rem;
+}
+
+.tool-page-section .report-offer {
+  margin-top: 0;
+}
+
+.tool-cross-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+  padding: 1.4rem 1.75rem;
+  border: 1px dashed var(--border-card);
+  border-radius: var(--radius-lg);
+  background-color: var(--primary-surface);
+  font-size: 0.95rem;
+  color: var(--text-body);
+}
+
+.tool-cross-link > div {
+  flex: 1 1 320px;
+}
+
+.tool-cross-link strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--text-heading);
+}
+
 /* Paid AI Question Report offer */
 .report-offer {
   display: grid;
@@ -1969,9 +2124,6 @@ button {
   .services-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-  .testimonials-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .about-grid {
     grid-template-columns: 1fr;
   }
@@ -2014,6 +2166,41 @@ button {
     padding: 0.8rem 1rem;
     border-radius: var(--radius-sm);
   }
+  .nav-links.mobile-open a::after {
+    display: none;
+  }
+  /* In the phone menu the dropdown links are simply listed with the rest */
+  .nav-links.mobile-open .nav-dropdown-toggle {
+    display: none;
+  }
+  .nav-links.mobile-open .nav-dropdown-menu {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: none;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  .nav-links.mobile-open .nav-dropdown-menu::before {
+    display: none;
+  }
+  .nav-links.mobile-open .nav-dropdown-menu a {
+    padding: 0.8rem 1rem;
+  }
+  .nav-links.mobile-open .nav-highlight .nav-dropdown-menu a {
+    color: var(--accent-copper);
+    font-weight: 600;
+  }
+  .nav-links.mobile-open a:hover,
+  .nav-links.mobile-open a.active {
+    background-color: var(--primary-pale);
+  }
 }
 
 @media (max-width: 860px) {
@@ -2042,9 +2229,6 @@ button {
     padding: 1.5rem;
   }
   .services-grid {
-    grid-template-columns: 1fr;
-  }
-  .testimonials-grid {
     grid-template-columns: 1fr;
   }
   .footer-grid {

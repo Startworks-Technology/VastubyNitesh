@@ -4,6 +4,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   initBlogNavigation();
+  initNavDropdown();
   initBlogFilter();
   renderBlogPosts("all");
 });
@@ -36,6 +37,33 @@ function initBlogNavigation() {
       toggleBtn.innerHTML = isOpen ? "✕" : "☰";
     });
   }
+}
+
+/* "More" dropdown in the header: click to open, click outside or Escape to close */
+function initNavDropdown() {
+  document.querySelectorAll(".nav-dropdown").forEach(dropdown => {
+    const toggle = dropdown.querySelector(".nav-dropdown-toggle");
+    if (!toggle) return;
+
+    const setOpen = (open) => {
+      dropdown.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setOpen(!dropdown.classList.contains("open"));
+    });
+
+    dropdown.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("click", (e) => { if (!dropdown.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && dropdown.classList.contains("open")) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  });
 }
 
 /* ==========================================================================

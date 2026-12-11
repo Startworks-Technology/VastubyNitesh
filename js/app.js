@@ -5,6 +5,7 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
+  initNavDropdown();
   initTattvaElements();
   initServicesFilter();
   initBlogPreview();
@@ -88,6 +89,33 @@ function initNavigation() {
       handleWhatsAppClick("Namaste Nitesh ji, I am visiting your website and would like to inquire about your Vastu & Astrology consultations.");
     });
   }
+}
+
+/* "More" dropdown in the header: click to open, click outside or Escape to close */
+function initNavDropdown() {
+  document.querySelectorAll(".nav-dropdown").forEach(dropdown => {
+    const toggle = dropdown.querySelector(".nav-dropdown-toggle");
+    if (!toggle) return;
+
+    const setOpen = (open) => {
+      dropdown.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setOpen(!dropdown.classList.contains("open"));
+    });
+
+    dropdown.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("click", (e) => { if (!dropdown.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && dropdown.classList.contains("open")) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  });
 }
 
 /* ==========================================================================
@@ -254,7 +282,7 @@ function initTestimonials() {
 
   const starIcon = `<span style="color:var(--accent-brass);">★</span>`;
 
-  container.innerHTML = TESTIMONIALS_DATA.map(t => {
+  const cardHtml = (t) => {
     const initials = t.name.split(" ").map(n => n[0]).slice(0, 2).join("");
     return `
       <div class="testimonial-card ${t.pinned ? 'pinned' : ''}">
@@ -274,7 +302,31 @@ function initTestimonials() {
         </div>
       </div>
     `;
-  }).join("");
+  };
+
+  // Masonry layout: each card keeps its natural height (no empty space inside
+  // short reviews) and goes into whichever column is currently shortest, so the
+  // first reviews still read across the top row.
+  const twoCols = window.matchMedia("(max-width: 1024px)");
+  const oneCol = window.matchMedia("(max-width: 860px)");
+
+  const layout = () => {
+    const count = oneCol.matches ? 1 : twoCols.matches ? 2 : 3;
+    const columns = Array.from({ length: count }, () => ({ weight: 0, html: [] }));
+
+    TESTIMONIALS_DATA.forEach(t => {
+      const target = columns.reduce((a, b) => (b.weight < a.weight ? b : a));
+      target.html.push(cardHtml(t));
+      // Rough card height: fixed parts plus the length of the review text
+      target.weight += 220 + t.text.length + (t.pinned ? 30 : 0);
+    });
+
+    container.innerHTML = columns.map(c => `<div class="testimonials-column">${c.html.join("")}</div>`).join("");
+  };
+
+  layout();
+  twoCols.addEventListener("change", layout);
+  oneCol.addEventListener("change", layout);
 }
 
 /* ==========================================================================

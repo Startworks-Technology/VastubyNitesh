@@ -75,14 +75,32 @@
 
       <nav>
         <ul class="nav-links" id="navLinks">
-          <li class="nav-highlight"><a href="#ai-prompt">AI Tools</a></li>
+          <li class="nav-dropdown nav-dropdown-left nav-highlight">
+            <button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">
+              AI Tools
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <ul class="nav-dropdown-menu">
+              <li><a href="ai-prompt.html">Free AI Analysis</a></li>
+              <li><a href="ai-report.html">AI Question Report (₹250)</a></li>
+            </ul>
+          </li>
           <li><a href="#vastu-spaces">Vastu Spaces</a></li>
           <li><a href="#about">About</a></li>
           <li><a href="#services">Services</a></li>
-          <li><a href="#how-it-works">How It Works</a></li>
-          <li><a href="#testimonials">Reviews</a></li>
           <li><a href="blog.html">Blog</a></li>
-          <li><a href="#faq">FAQs</a></li>
+          <li class="nav-dropdown">
+            <button type="button" class="nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">
+              More
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <ul class="nav-dropdown-menu">
+              <li><a href="#how-it-works">How It Works</a></li>
+              <li><a href="#testimonials">Reviews</a></li>
+              <li><a href="#faq">FAQs</a></li>
+              <li><a href="#inquiry">Inquiry</a></li>
+            </ul>
+          </li>
         </ul>
       </nav>
 
@@ -892,8 +910,10 @@
           <h4>Direct Connect</h4>
           <ul>
             <li><a href="javascript:void(0)" onclick="handleWhatsAppClick('Namaste Nitesh ji, I would like to consult with you.')">WhatsApp Direct</a></li>
-            <li><a href="#ai-prompt">Free AI Prompt Generator</a></li>
+            <li><a href="ai-prompt.html">Free AI Analysis</a></li>
+            <li><a href="ai-report.html">AI Question Report (₹250)</a></li>
             <li><a href="#inquiry">Quick Inquiry Form</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
             <li><a href="#faq">Frequently Asked Questions</a></li>
           </ul>
         </div>
