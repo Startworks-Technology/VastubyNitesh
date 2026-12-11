@@ -97,6 +97,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="#how-it-works">How It Works</a></li>
               <li><a href="#testimonials">Reviews</a></li>
+              <li><a href="#videos">Videos</a></li>
               <li><a href="#faq">FAQs</a></li>
               <li><a href="#inquiry">Inquiry</a></li>
             </ul>
@@ -769,6 +770,40 @@
     </section>
 
     <!-- ======================================================================
+         Latest YouTube Videos
+         ====================================================================== -->
+    <section class="section videos-section" id="videos">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-subtitle">Latest Videos & Shorts</div>
+          <h2 class="section-title">Vastu & Astrology Insights on YouTube</h2>
+          <p class="section-desc">
+            Watch Nitesh's newest chart readings, Vastu tips and remedies, straight from the Vastu by Nitesh channel.
+          </p>
+        </div>
+
+        <div class="video-slider">
+          <button type="button" class="video-nav video-nav-prev" id="videoPrev" aria-label="Previous videos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="video-track" id="videoTrack" tabindex="0" aria-label="Latest YouTube videos">
+            <!-- Populated from js/youtube-videos.js via app.js -->
+          </div>
+          <button type="button" class="video-nav video-nav-next" id="videoNext" aria-label="More videos">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="video-cta">
+          <a href="https://www.youtube.com/@vastubynitesh" target="_blank" rel="noopener noreferrer" class="btn btn-youtube">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2 31 31 0 000 12a31 31 0 00.5 5.8 3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1A31 31 0 0024 12a31 31 0 00-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>
+            <span>Visit the YouTube Channel</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
          Vastu Blog & Medium Insights Teaser Section
          ====================================================================== -->
     <section class="section blog-teaser-section" id="blog-teaser" style="background-color: var(--primary-surface); border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light);">
@@ -1011,6 +1046,7 @@
 
   <!-- Scripts -->
   <script src="js/data.js"></script>
+  <script src="js/youtube-videos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

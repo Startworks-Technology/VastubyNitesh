@@ -1442,6 +1442,231 @@ button {
 }
 
 /* ==========================================================================
+   Latest YouTube Videos Section
+   ========================================================================== */
+.videos-section {
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-light);
+}
+
+.videos-section[hidden] {
+  display: none;
+}
+
+.video-slider {
+  position: relative;
+}
+
+.video-track {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 0.5rem 0.25rem 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-card) transparent;
+}
+
+.video-track:focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: 4px;
+}
+
+.video-card {
+  flex: 0 0 calc((100% - 3rem) / 3);
+  min-width: 0;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.video-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-3px);
+}
+
+.video-thumb,
+.video-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  padding: 0;
+  background-color: #0F172A;
+}
+
+.video-thumb {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* hqdefault thumbnails are 4:3 with black bars; cover crops them to 16:9 */
+.video-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.video-thumb:hover img {
+  transform: scale(1.04);
+}
+
+.video-thumb:focus-visible {
+  outline: 3px solid var(--accent-brass);
+  outline-offset: -3px;
+}
+
+.video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 58px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background-color: #FF0000;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.video-play::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-40%, -50%);
+  border-style: solid;
+  border-width: 8px 0 8px 14px;
+  border-color: transparent transparent transparent #FFFFFF;
+}
+
+.video-badge {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  background-color: rgba(15, 23, 42, 0.8);
+  color: #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.video-title {
+  margin: 1rem 1.1rem 0.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.45;
+  /* Keep every card the same height: at most three lines of title */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.video-title a {
+  color: var(--text-heading);
+}
+
+.video-title a:hover {
+  color: var(--primary);
+}
+
+.video-date {
+  margin: auto 1.1rem 1.1rem;
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+}
+
+.video-nav {
+  position: absolute;
+  top: 38%;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-card);
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  color: var(--primary-dark);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 0.2s, opacity 0.2s;
+}
+
+.video-nav:hover {
+  background-color: var(--primary-pale);
+}
+
+.video-nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.video-nav-prev {
+  left: -22px;
+}
+
+.video-nav-next {
+  right: -22px;
+}
+
+.video-cta {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.btn-youtube {
+  background-color: #FF0000;
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(255, 0, 0, 0.25);
+}
+
+.btn-youtube:hover {
+  background-color: #D90000;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 1024px) {
+  .video-card {
+    flex-basis: calc((100% - 1.5rem) / 2);
+  }
+
+  .video-nav-prev {
+    left: -10px;
+  }
+
+  .video-nav-next {
+    right: -10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .video-card {
+    flex-basis: 86%;
+  }
+
+  /* Phones swipe; the arrows would only cover the thumbnails */
+  .video-nav {
+    display: none;
+  }
+}
+
+/* ==========================================================================
    AI Prompt Generator Section
    ========================================================================== */
 .prompt-builder-section {

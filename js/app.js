@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initServicesFilter();
   initBlogPreview();
   initTestimonials();
+  initVideos();
   initInquiryForm();
   initPromptBuilder();
   initReportOrderForm();
@@ -361,6 +362,99 @@ ${notes ? `Additional details: ${notes}` : 'Please share the consultation proces
       handleWhatsAppClick(composedMessage);
     });
   }
+}
+
+/* ==========================================================================
+   Latest YouTube Videos Slider
+   ========================================================================== */
+function initVideos() {
+  const track = document.getElementById("videoTrack");
+  const section = document.getElementById("videos");
+  if (!track || !section) return;
+
+  // The list comes from js/youtube-videos.js; hide the section if it is missing or empty
+  const videos = typeof YOUTUBE_VIDEOS !== "undefined" && Array.isArray(YOUTUBE_VIDEOS) ? YOUTUBE_VIDEOS.slice(0, 12) : [];
+  if (videos.length === 0) {
+    section.hidden = true;
+    return;
+  }
+
+  videos.forEach(video => {
+    const card = document.createElement("article");
+    card.className = "video-card";
+
+    // Thumbnail first; the YouTube player only loads when the visitor presses play
+    const thumb = document.createElement("button");
+    thumb.type = "button";
+    thumb.className = "video-thumb";
+    thumb.setAttribute("aria-label", `Play video: ${video.title}`);
+
+    const img = document.createElement("img");
+    img.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+    img.alt = "";
+    img.loading = "lazy";
+    img.width = 480;
+    img.height = 360;
+    thumb.appendChild(img);
+
+    const play = document.createElement("span");
+    play.className = "video-play";
+    play.setAttribute("aria-hidden", "true");
+    thumb.appendChild(play);
+
+    if (video.isShort) {
+      const badge = document.createElement("span");
+      badge.className = "video-badge";
+      badge.textContent = "Short";
+      thumb.appendChild(badge);
+    }
+
+    thumb.addEventListener("click", () => {
+      const frame = document.createElement("iframe");
+      frame.className = "video-frame";
+      frame.src = `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`;
+      frame.title = video.title;
+      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      frame.allowFullscreen = true;
+      thumb.replaceWith(frame);
+    });
+
+    const title = document.createElement("h3");
+    title.className = "video-title";
+    const link = document.createElement("a");
+    link.href = `https://www.youtube.com/watch?v=${video.id}`;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = video.title; // textContent: titles are never treated as HTML
+    title.appendChild(link);
+
+    const date = document.createElement("span");
+    date.className = "video-date";
+    date.textContent = /^\d{4}-\d{2}-\d{2}$/.test(video.published) ? formatDate(video.published) : "";
+
+    card.append(thumb, title, date);
+    track.appendChild(card);
+  });
+
+  const prev = document.getElementById("videoPrev");
+  const next = document.getElementById("videoNext");
+  if (!prev || !next) return;
+
+  const step = () => {
+    const card = track.querySelector(".video-card");
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return card ? card.getBoundingClientRect().width + gap : track.clientWidth;
+  };
+  const updateButtons = () => {
+    prev.disabled = track.scrollLeft <= 4;
+    next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+  };
+
+  prev.addEventListener("click", () => track.scrollBy({ left: -step(), behavior: "smooth" }));
+  next.addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));
+  track.addEventListener("scroll", updateButtons, { passive: true });
+  window.addEventListener("resize", updateButtons);
+  updateButtons();
 }
 
 /* ==========================================================================
