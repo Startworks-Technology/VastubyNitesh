@@ -503,6 +503,12 @@ button {
   outline-offset: 2px;
 }
 
+/* Book Consultation: the main action in the bar, so slightly stronger than the other links */
+.nav-links .nav-book a {
+  color: var(--primary);
+  font-weight: 700;
+}
+
 /* AI Tools: same shape as the other links; only the colour and a small dot set it apart */
 .nav-highlight .nav-dropdown-toggle,
 .nav-highlight .nav-dropdown-toggle:hover,

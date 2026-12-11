@@ -101,87 +101,6 @@ const VASTU_ELEMENTS = [
 
 const SERVICES_DATA = [
   {
-    id: "1071967",
-    title: "Vastu Analysis with Solutions",
-    category: "vastu",
-    categoryLabel: "Vastu Shastra",
-    type: "Call or Written (Your Choice)",
-    price: 33500,
-    formattedPrice: "₹33,500",
-    highlight: true,
-    tag: "Most Comprehensive",
-    summary: "Complete spatial energy audit of your home, shop, or commercial facility with customized non-demolition remedies. Available via live consultation call or comprehensive written audit (your choice).",
-    features: [
-      "Format: 1:1 Live Consultation Call or Exhaustive Written Report (Your Choice)",
-      "Full architectural floor plan mapping & 16-zone directional analysis",
-      "Identification of geopathic stress & energy blockages",
-      "Elemental balancing (Pancha Tattva corrections without demolition)",
-      "Detailed remedial placement guide (colors, metals, sacred yantras)",
-      "Follow-up review session after remedy implementation"
-    ],
-    whatsappMsg: "Namaste Nitesh ji, I am interested in booking 'Vastu Analysis with Solutions' (₹33,500) via Call or Written format (my choice). Please share the next steps and required floor plan details."
-  },
-  {
-    id: "2177020",
-    title: "Online Vastu Consultation",
-    category: "vastu",
-    categoryLabel: "Vastu Shastra",
-    type: "Call or Written (Your Choice)",
-    price: 21000,
-    formattedPrice: "₹21,000",
-    highlight: false,
-    tag: "High Demand",
-    summary: "Remote Vastu consultation to diagnose spatial imbalance for apartments and villas. Conducted via live video/phone call or comprehensive written guidance (your choice).",
-    features: [
-      "Format: 1:1 Live Video/Phone Call or Structured Written Report (Your Choice)",
-      "Remote assessment of 2D/3D floor layouts",
-      "Room-by-room directional evaluation (Pooja, Kitchen, Bed, Entrance)",
-      "Practical remedies for doors, toilets, and kitchen misalignments",
-      "Direct Q&A to answer your immediate concerns"
-    ],
-    whatsappMsg: "Namaste Nitesh ji, I would like to book an 'Online Vastu Consultation' (₹21,000) via Call or Written format (my choice) for my residence/property."
-  },
-  {
-    id: "2233987",
-    title: "Business Logo Design with Astro-Vastu",
-    category: "vastu",
-    categoryLabel: "Vastu & Branding",
-    type: "Call or Written (Your Choice)",
-    price: 24500,
-    formattedPrice: "₹24,500",
-    highlight: false,
-    tag: "For Businesses",
-    summary: "Align your brand symbol, corporate colors, and geometry with your birth chart and business elemental quadrant. Conducted via 1:1 strategy call or detailed written design dossier (your choice).",
-    features: [
-      "Format: 1:1 Strategic Discussion Call or Detailed Written Dossier (Your Choice)",
-      "Analysis of founder's horoscope & favorable elemental colors",
-      "Sacred geometry and shape alignment according to company industry",
-      "Directional placement recommendations on letterheads & digital assets",
-      "Delivered with comprehensive design rationale guidelines"
-    ],
-    whatsappMsg: "Namaste Nitesh ji, I would like to consult on 'Business Logo Design with Astro-Vastu' (₹24,500) via Call or Written format (my choice) for my brand."
-  },
-  {
-    id: "2175276",
-    title: "Muhurat Consultation",
-    category: "vastu",
-    categoryLabel: "Vastu & Timings",
-    type: "Call or Written (Your Choice)",
-    price: 3300,
-    formattedPrice: "₹3,300",
-    highlight: false,
-    tag: "Auspicious Timing",
-    summary: "Pinpoint precise auspicious celestial windows (Shubh Muhurat) for Griha Pravesh, property purchase, or registrations. Discuss over a direct call or receive a complete written report (your choice).",
-    features: [
-      "Format: Discussion Call or Complete Written Timing Report (Your Choice)",
-      "Panchang calculation tailored to your family's Nakshatras",
-      "Griha Pravesh, Bhoomi Pujan, or business launch timings",
-      "Dos and Don'ts for the ceremony according to Vedic traditions",
-      "Written report with backup auspicious dates"
-    ],
-    whatsappMsg: "Namaste Nitesh ji, I would like to get a 'Muhurat Consultation' (₹3,300) via Call or Written format (my choice) for an auspicious occasion."
-  },
-  {
     id: "1639370",
     title: "Astrology Detailed Consulting",
     category: "astrology",
@@ -238,6 +157,87 @@ const SERVICES_DATA = [
       "Prompt response within 24-48 hours"
     ],
     whatsappMsg: "Namaste Nitesh ji, I would like to consult via 'Prashna Kundali' (₹2,400) via Call or Written format (my choice) for an urgent matter."
+  },
+  {
+    id: "1071967",
+    title: "Vastu Analysis with Solutions",
+    category: "vastu",
+    categoryLabel: "Vastu Shastra",
+    type: "Call or Written (Your Choice)",
+    price: 33500,
+    formattedPrice: "₹33,500",
+    highlight: true,
+    tag: "Most Comprehensive",
+    summary: "Complete spatial energy audit of your home, shop, or commercial facility with customized non-demolition remedies. Available via live consultation call or comprehensive written audit (your choice).",
+    features: [
+      "Format: 1:1 Live Consultation Call or Exhaustive Written Report (Your Choice)",
+      "Full architectural floor plan mapping & 16-zone directional analysis",
+      "Identification of geopathic stress & energy blockages",
+      "Elemental balancing (Pancha Tattva corrections without demolition)",
+      "Detailed remedial placement guide (colors, metals, sacred yantras)",
+      "Follow-up review session after remedy implementation"
+    ],
+    whatsappMsg: "Namaste Nitesh ji, I am interested in booking 'Vastu Analysis with Solutions' (₹33,500) via Call or Written format (my choice). Please share the next steps and required floor plan details."
+  },
+  {
+    id: "2177020",
+    title: "Online Vastu Consultation",
+    category: "vastu",
+    categoryLabel: "Vastu Shastra",
+    type: "Call or Written (Your Choice)",
+    price: 21000,
+    formattedPrice: "₹21,000",
+    highlight: false,
+    tag: "High Demand",
+    summary: "Remote Vastu consultation to diagnose spatial imbalance for apartments and villas. Conducted via live video/phone call or comprehensive written guidance (your choice).",
+    features: [
+      "Format: 1:1 Live Video/Phone Call or Structured Written Report (Your Choice)",
+      "Remote assessment of 2D/3D floor layouts",
+      "Room-by-room directional evaluation (Pooja, Kitchen, Bed, Entrance)",
+      "Practical remedies for doors, toilets, and kitchen misalignments",
+      "Direct Q&A to answer your immediate concerns"
+    ],
+    whatsappMsg: "Namaste Nitesh ji, I would like to book an 'Online Vastu Consultation' (₹21,000) via Call or Written format (my choice) for my residence/property."
+  },
+  {
+    id: "2175276",
+    title: "Muhurat Consultation",
+    category: "vastu",
+    categoryLabel: "Vastu & Timings",
+    type: "Call or Written (Your Choice)",
+    price: 3300,
+    formattedPrice: "₹3,300",
+    highlight: false,
+    tag: "Auspicious Timing",
+    summary: "Pinpoint precise auspicious celestial windows (Shubh Muhurat) for Griha Pravesh, property purchase, or registrations. Discuss over a direct call or receive a complete written report (your choice).",
+    features: [
+      "Format: Discussion Call or Complete Written Timing Report (Your Choice)",
+      "Panchang calculation tailored to your family's Nakshatras",
+      "Griha Pravesh, Bhoomi Pujan, or business launch timings",
+      "Dos and Don'ts for the ceremony according to Vedic traditions",
+      "Written report with backup auspicious dates"
+    ],
+    whatsappMsg: "Namaste Nitesh ji, I would like to get a 'Muhurat Consultation' (₹3,300) via Call or Written format (my choice) for an auspicious occasion."
+  },
+  {
+    id: "2233987",
+    title: "Business Logo Design with Astro-Vastu",
+    category: "vastu",
+    categoryLabel: "Vastu & Branding",
+    type: "Call or Written (Your Choice)",
+    price: 24500,
+    formattedPrice: "₹24,500",
+    highlight: false,
+    tag: "For Businesses",
+    summary: "Align your brand symbol, corporate colors, and geometry with your birth chart and business elemental quadrant. Conducted via 1:1 strategy call or detailed written design dossier (your choice).",
+    features: [
+      "Format: 1:1 Strategic Discussion Call or Detailed Written Dossier (Your Choice)",
+      "Analysis of founder's horoscope & favorable elemental colors",
+      "Sacred geometry and shape alignment according to company industry",
+      "Directional placement recommendations on letterheads & digital assets",
+      "Delivered with comprehensive design rationale guidelines"
+    ],
+    whatsappMsg: "Namaste Nitesh ji, I would like to consult on 'Business Logo Design with Astro-Vastu' (₹24,500) via Call or Written format (my choice) for my brand."
   },
   {
     id: "2304189",
