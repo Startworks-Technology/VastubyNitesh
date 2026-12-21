@@ -29,7 +29,8 @@ function getWhatsAppUrl(message) {
   return `https://wa.me/${number}?text=${encodedText}`;
 }
 
-function handleWhatsAppClick(message) {
+function handleWhatsAppClick(message, source) {
+  trackEvent("whatsapp_click", { source: source || "button" });
   const url = getWhatsAppUrl(message);
   window.open(url, "_blank");
 }
@@ -359,7 +360,8 @@ My name is ${name}.
 I am interested in consulting with you for: *${service}*.
 ${notes ? `Additional details: ${notes}` : 'Please share the consultation process and available timings.'}`;
 
-      handleWhatsAppClick(composedMessage);
+      trackEvent("inquiry_form_submit", { service });
+      handleWhatsAppClick(composedMessage, "inquiry_form");
     });
   }
 }
@@ -630,6 +632,7 @@ function initReportOrderForm() {
     }
     errorEl.hidden = true;
 
+    trackEvent("report_order_submit", { value: 299, currency: "INR" });
     handleWhatsAppClick(`Namaste Nitesh ji,
 I would like to order the *AI Question Report (₹299 per question)*.
 
@@ -641,7 +644,7 @@ Place of birth: ${pob}
 
 My question: ${ask}
 
-Please share the payment details.`);
+Please share the payment details.`, "report_order_form");
   });
 }
 
@@ -860,6 +863,7 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
 
     errorEl.hidden = true;
     currentPrompt = result.text;
+    trackEvent("ai_prompt_generated", { prompt_type: mode });
     status.classList.add("ready");
     statusText.textContent = "Your prompt is ready. Copy it, or open it directly in an AI tool below.";
     openHint.textContent = idleHint;
@@ -895,6 +899,7 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
   copyBtn.addEventListener("click", async () => {
     if (!currentPrompt) return;
     const copied = await copyPrompt();
+    trackEvent("ai_prompt_copy", { prompt_type: mode, success: copied });
     copyLabel.textContent = copied ? "Copied!" : "Copy failed, please try again";
     copyBtn.classList.toggle("copied", copied);
     clearTimeout(copyTimer);
@@ -919,6 +924,7 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
 
       // Open first, inside the click, so pop-up blockers allow the new tab
       window.open(tool.url(currentPrompt), "_blank", "noopener");
+      trackEvent("ai_tool_open", { tool: btn.dataset.ai, prompt_type: mode });
 
       // Phones and tablets have no Ctrl key, so describe the touch way of pasting there
       const onTouch = window.matchMedia("(pointer: coarse)").matches;

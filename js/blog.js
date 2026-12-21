@@ -18,7 +18,8 @@ function getWhatsAppUrl(message) {
   return `https://wa.me/${number}?text=${encodedText}`;
 }
 
-function handleWhatsAppClick(message) {
+function handleWhatsAppClick(message, source) {
+  trackEvent("whatsapp_click", { source: source || "button" });
   const url = getWhatsAppUrl(message);
   window.open(url, "_blank");
 }

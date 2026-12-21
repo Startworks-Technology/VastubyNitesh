@@ -3,6 +3,16 @@
  * Authoritative Vastu Shastra Consultant & Energy Alignment Expert
  */
 
+/**
+ * Sends a custom event to Google Analytics (GA4). Safe to call even when
+ * the GA script is blocked (ad blockers, declined tracking): it does nothing then.
+ */
+function trackEvent(name, params) {
+  if (typeof window.gtag === "function") {
+    window.gtag("event", name, params || {});
+  }
+}
+
 const SITE_CONFIG = {
   // Configurable WhatsApp Phone Number
   whatsappNumber: "917730903111", 
