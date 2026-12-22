@@ -299,6 +299,15 @@ const TESTIMONIALS_DATA = [
     text: "Whenever I have connected with Nitesh ji, it has always been a next level of experience. His guidance and suggestions are always to the point and fruitful. The remedies suggested have always worked when it is followed as advised by him. I have taken many major decisions with his kind advice including my marriage. The recent one is his suggestion on timings and other vastu expertise in selecting the property. Thank you for always being available for the kind help and support."
   },
   {
+    id: 10,
+    name: "Rahul Bajait",
+    role: "Homeowner",
+    rating: 5,
+    pinned: false,
+    highlight: "Regained peace of mind about our new home",
+    text: "After we bought our new home, another Vaastu consultant rejected it over a North-East cut and even advised us to sell. Rather than creating fear, Nitesh ji listened patiently, studied our family's Kundalis along with the house, and gave us a detailed report with practical remedies. Over the next two to three years, we gradually felt more settled. He helped us regain our confidence and peace of mind about our home. I wholeheartedly recommend him for a thoughtful, detailed and balanced approach to Vaastu."
+  },
+  {
     id: 4,
     name: "Preetam Prajapati",
     role: "Client",
