@@ -19,6 +19,7 @@
   <meta name="description" content="Nitesh Alag - Vastu Shastra and Vedic Astrology consultant. 22+ years IT background blended with 12+ years of Vedic practice. Non-demolition Vastu for offices and modern apartments, plus horoscope, Muhurat and Prashna Kundali consultations, online across India and abroad.">
   <meta name="keywords" content="Vastu Shastra, Vastu Consultant, Nitesh Alag, Office Vastu, IT Park Vastu, Apartment Vastu, Non Demolition Vastu, L-ROD Energy Scanning, Vedic Astrology, Astrology Consultation, Prashna Kundali, Muhurat, Vastu by Nitesh">
   <meta name="author" content="Nitesh Alag">
+  <link rel="canonical" href="https://vastubynitesh.com/">
 
   <!-- Open Graph / Social Sharing -->
   <meta property="og:title" content="Vastu by Nitesh | Vastu &amp; Vedic Astrology Consultant">
@@ -27,22 +28,58 @@
   <meta property="og:url" content="https://vastubynitesh.com/">
   <meta property="og:type" content="profile">
 
-  <!-- Structured Data: Professional Service -->
+  <!-- Structured Data -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "name": "Vastu by Nitesh",
-    "url": "https://vastubynitesh.com/",
-    "image": "https://vastubynitesh.com/assets/nitesh-alag.png",
-    "telephone": "+91-77309-03111",
-    "founder": { "@type": "Person", "name": "Nitesh Alag" },
-    "areaServed": ["India", "Worldwide"],
-    "sameAs": [
-      "https://www.youtube.com/@vastubynitesh",
-      "https://www.facebook.com/VastuByNitesh/",
-      "https://www.instagram.com/niteshalag/",
-      "https://niteshalaagh.medium.com/"
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        "@id": "https://vastubynitesh.com/#business",
+        "name": "Vastu by Nitesh",
+        "url": "https://vastubynitesh.com/",
+        "description": "Vastu Shastra and Vedic Astrology consultations, online across India and abroad.",
+        "logo": "https://vastubynitesh.com/assets/vastu-logo.png",
+        "image": "https://vastubynitesh.com/assets/vastu-it-building.jpg",
+        "telephone": "+91-77309-03111",
+        "founder": {
+          "@id": "https://vastubynitesh.com/#nitesh"
+        },
+        "areaServed": [
+          "India",
+          "Worldwide"
+        ],
+        "sameAs": [
+          "https://www.youtube.com/@vastubynitesh",
+          "https://www.facebook.com/VastuByNitesh/"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://vastubynitesh.com/#nitesh",
+        "name": "Nitesh Alag",
+        "jobTitle": "Vastu Shastra and Vedic Astrology Consultant",
+        "url": "https://vastubynitesh.com/#about",
+        "image": "https://vastubynitesh.com/assets/nitesh-alag.webp",
+        "worksFor": {
+          "@id": "https://vastubynitesh.com/#business"
+        },
+        "sameAs": [
+          "https://www.instagram.com/niteshalag/",
+          "https://niteshalaagh.medium.com/",
+          "https://www.linkedin.com/in/nitesh-alag"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://vastubynitesh.com/#website",
+        "name": "Vastu by Nitesh",
+        "url": "https://vastubynitesh.com/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://vastubynitesh.com/#business"
+        }
+      }
     ]
   }
   </script>
