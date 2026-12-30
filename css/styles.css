@@ -1802,6 +1802,13 @@ button {
   color: var(--primary-dark);
 }
 
+.place-suggest li.place-note,
+.place-suggest li.place-note:hover {
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: default;
+}
+
 .prompt-info {
   margin-bottom: 1.1rem;
   padding: 0.85rem 1rem;

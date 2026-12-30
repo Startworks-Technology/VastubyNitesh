@@ -495,10 +495,52 @@ function placeLabel(input) {
   return `${text} (${fmt(lat, "N", "S")}, ${fmt(lon, "E", "W")})`;
 }
 
-function initPlaceSearch() {
-  // Photon: free OpenStreetMap place search. Only the typed place name is sent.
-  const ENDPOINT = "https://photon.komoot.io/api/";
+// Both place services are free and need no key. Only the typed place name is sent.
+const CHART_API = "https://jagannatha-hora-359167915530.europe-west1.run.app";
 
+async function fetchJson(url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Photon (OpenStreetMap) also knows small villages, so it is the backup for the city list
+async function searchPhoton(query, limit) {
+  const data = await fetchJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=${limit}&lang=en&layer=city&layer=district&layer=locality&layer=county`, {}, 6000);
+  return (data.features || []).map(f => {
+    const p = f.properties || {};
+    const [lon, lat] = (f.geometry && f.geometry.coordinates) || [];
+    return { label: [p.name, p.state, p.country].filter(Boolean).join(", "), lat, lon };
+  });
+}
+
+const toPlace = (r) => ({ label: r.displayName, lat: r.latitude, lon: r.longitude });
+
+// Places matching the typed text. Throws only when neither service could be reached.
+async function findPlaces(query, limit) {
+  let cityListWorked = false;
+  try {
+    const data = await fetchJson(`${CHART_API}/location/autocomplete?query=${encodeURIComponent(query)}&limit=${limit}`, {}, 6000);
+    cityListWorked = true;
+    if (data.results.length) return data.results.map(toPlace);
+  } catch (err) {
+    console.warn("City list not available:", err);
+  }
+  try {
+    return await searchPhoton(query, limit);
+  } catch (err) {
+    if (cityListWorked) return [];
+    throw err;
+  }
+}
+
+function initPlaceSearch() {
   document.querySelectorAll("input[data-place-search]").forEach(input => {
     const wrap = input.parentElement;
     wrap.classList.add("place-field");
@@ -538,31 +580,35 @@ function initPlaceSearch() {
       list.hidden = items.length === 0;
     };
 
+    const showNote = (text) => {
+      items = [];
+      activeIndex = -1;
+      const li = document.createElement("li");
+      li.className = "place-note";
+      li.textContent = text;
+      li.addEventListener("mousedown", (e) => e.preventDefault());
+      list.replaceChildren(li);
+      list.hidden = document.activeElement !== input;
+    };
+
     const search = async (query) => {
       const id = ++requestId;
       try {
-        const url = `${ENDPOINT}?q=${encodeURIComponent(query)}&limit=6&lang=en&layer=city&layer=district&layer=locality&layer=county`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`Place search failed: ${res.status}`);
-        const data = await res.json();
+        const found = await findPlaces(query, 6);
         if (id !== requestId) return; // a newer search has started
 
         const seen = new Set();
-        items = (data.features || []).map(f => {
-          const p = f.properties || {};
-          const label = [p.name, p.state, p.country].filter(Boolean).join(", ");
-          const [lon, lat] = (f.geometry && f.geometry.coordinates) || [];
-          return { label, lat, lon };
-        }).filter(item => {
+        items = found.filter(item => {
           if (!item.label || typeof item.lat !== "number" || seen.has(item.label)) return false;
           seen.add(item.label);
           return true;
         });
         activeIndex = -1;
-        render();
+        if (items.length) render();
+        else showNote("No match found. Check the spelling, or try the nearest city.");
       } catch (err) {
         // Suggestions are a convenience: if the service is down the visitor can still type the place
-        if (id === requestId) { items = []; close(); }
+        if (id === requestId) showNote("Suggestions are not available right now. Type the city, state and country.");
       }
     };
 
@@ -681,7 +727,11 @@ function initPromptBuilder() {
   const idleStatus = statusText.textContent;
   const idleHint = openHint.textContent;
 
+  // Changes whenever the result is reset, so a slow chart reply for old details is ignored
+  let resultId = 0;
+
   function clearResult() {
+    resultId++;
     currentPrompt = "";
     status.classList.remove("ready");
     statusText.textContent = idleStatus;
@@ -713,12 +763,294 @@ function initPromptBuilder() {
   const clean = (el) => el.value.replace(/\s+/g, " ").trim();
 
   // Every prompt asks for the same compact shape, so the AI returns a summary, not a long report
-  const SUMMARY_RULES = (language) => `Rules:
-- Give a SHORT SUMMARY only, not a full report. Keep the whole answer under 250 words.
-- Use exactly the headings above, in that order, with at most 3 short bullet points under each.
-- No introduction, no closing remarks, and no explanation of basic terms.
-- If something cannot be calculated or judged precisely, say so in a few words instead of guessing.
+  const SUMMARY_RULES = (language, words = 350) => `How to write it:
+- Keep it short: under ${words} words in total, with at most 3 bullet points under each heading unless the heading asks for more.
+- Use exactly the headings above, in that order. No introduction or closing remarks.
+- Be specific to my details. Leave out any line that could apply to anyone.
+- Use simple everyday words. If you must use a technical term, explain it in a few words.
+- Be honest about difficult points, but calm and practical. Do not frighten me or promise results.
+- Do not predict death or serious illness. For health, legal or money decisions, tell me to consult a professional.
+- If something cannot be judged from what I gave you, say so instead of guessing.
 - Answer in ${language}.`;
+
+  // ---- D1, D9, D10 and D60 charts, calculated by an outside service. No key needed. ----
+  const CHART_ENDPOINT = `${CHART_API}/horoscope?dasha_scope=vimsottari`;
+  const CHART_POINTS = ["Ascendant", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
+  const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+  const NAKSHATRAS = ["Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
+    "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
+    "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"];
+
+  const VARGAS = { D9: "D-9_navamsa", D10: "D-10_dasamsa", D60: "D-60_shastiamsa" };
+  // The D60 deity list uses its own spellings for three of the points
+  const DEITY_KEYS = { Ascendant: "Lagna", Rahu: "Raagu", Ketu: "Kethu" };
+  const SIGN_LORDS = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"];
+
+  // Order used by the service for Shadbala. Rahu and Ketu have none.
+  const SHADBALA_PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
+  const DASHA_NAMES = { Raagu: "Rahu", Kethu: "Ketu" };
+
+  // Houses and natural significators (karakas) to judge for each choice in the form
+  const FOCUS_POINTS = {
+    "General life overview": { houses: [1, 4, 7, 10], karakas: "Sun and Moon" },
+    "Career and job": { houses: [10, 6, 2, 11], karakas: "Saturn and Sun" },
+    "Business and entrepreneurship": { houses: [7, 10, 2, 11], karakas: "Mercury and Jupiter" },
+    "Money and investments": { houses: [2, 11, 5, 9], karakas: "Jupiter and Venus" },
+    "Marriage and relationships": { houses: [7, 2, 4, 11], karakas: "Venus and Jupiter" },
+    "Health and wellbeing": { houses: [1, 6, 8, 12], karakas: "Sun and Moon" },
+    "Education and studies": { houses: [4, 5, 9, 2], karakas: "Mercury and Jupiter" },
+    "Property and home": { houses: [4, 2, 11, 12], karakas: "Mars and Moon" },
+    "Travel or relocation": { houses: [3, 9, 12, 4], karakas: "Moon and Rahu" }
+  };
+
+  // A typed question or "Something else" has no fixed houses, so the AI picks them from the question
+  function focusLine(topic) {
+    const f = FOCUS_POINTS[topic];
+    if (!f) return "Choose the house that rules my question, name it, and judge that house, its lord and the planets in it.";
+    return `Judge mainly houses ${f.houses.join(", ")} (house ${f.houses[0]} matters most), their lords and the planets in them, along with ${f.karakas} as natural significators.`;
+  }
+
+  // Coordinates of the picked suggestion, or the best match when the place was only typed
+  async function locatePlace(input) {
+    const lat = parseFloat(input.dataset.lat);
+    const lon = parseFloat(input.dataset.lon);
+    if (!Number.isNaN(lat) && !Number.isNaN(lon)) return { label: clean(input), lat, lon };
+
+    const query = clean(input);
+    let match;
+    try {
+      match = toPlace(await fetchJson(`${CHART_API}/location/search?query=${encodeURIComponent(query)}`));
+    } catch (err) {
+      match = (await searchPhoton(query, 1))[0];
+    }
+    if (!match || typeof match.lat !== "number") throw new Error("Place not found");
+    return match;
+  }
+
+  // utcOffset is given for Prashna (the visitor's own clock). For a birth it is left out, and
+  // the service works out the offset that applied at that place on that date.
+  async function fetchCharts({ date, time, placeInput, utcOffset }) {
+    const place = await locatePlace(placeInput);
+    const fixedOffset = typeof utcOffset === "number";
+    const data = await fetchJson(CHART_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        date,
+        time: `${time}:00`,
+        place: place.label,
+        latitude: place.lat,
+        longitude: place.lon,
+        timezone: fixedOffset ? utcOffset : 5.5,
+        timezone_mode: fixedOffset ? "file" : "auto",
+        ayanamsa_mode: "LAHIRI",
+        node_type: "mean"
+      })
+    });
+
+    const usedOffset = data.birth_details.timezone_used;
+    if (typeof usedOffset !== "number") throw new Error("Time zone missing");
+    if (fixedOffset ? Math.abs(usedOffset - utcOffset) > 0.01 : data.birth_details.timezone_source !== "derived") {
+      throw new Error("Time zone could not be confirmed");
+    }
+
+    const d1 = data.horoscope.divisional_charts["D-1_rasi"];
+    const states = data.horoscope.planetary_states;
+    const lagnaSign = SIGNS.indexOf(d1.Ascendant.sign);
+
+    const rows = CHART_POINTS.map(name => {
+      const { sign, longitude } = d1[name];
+      const signIndex = SIGNS.indexOf(sign);
+      if (signIndex < 0 || typeof longitude !== "number" || longitude < 0 || longitude >= 30) {
+        throw new Error(`Unexpected position for ${name}`);
+      }
+      const minutes = Math.floor(longitude * 60);
+      const pada = Math.floor((signIndex * 30 + longitude) / (10 / 3)); // 108 padas in the zodiac
+      const isNode = name === "Rahu" || name === "Ketu";
+      const row = {
+        name: name === "Ascendant" ? "Lagna" : name,
+        sign,
+        degree: `${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, "0")}'`,
+        house: (signIndex - lagnaSign + 12) % 12 + 1,
+        nakshatra: NAKSHATRAS[Math.floor(pada / 4)],
+        pada: pada % 4 + 1
+      };
+      if (isNode || states.retrograde_planets.includes(name)) row.retrograde = true;
+      if (states.combusted_planets.includes(name)) row.combust = true;
+      return row;
+    });
+
+    // Sign and house in each divisional chart, counting houses from that chart's own Lagna.
+    // The service's good/bad label for D60 deities is left out, as some of them look wrong.
+    const vargas = {};
+    Object.entries(VARGAS).forEach(([id, key]) => {
+      const chart = data.horoscope.divisional_charts[key];
+      const lagna = SIGNS.indexOf(chart.Ascendant.sign);
+      vargas[id] = {};
+      CHART_POINTS.forEach(name => {
+        const signIndex = SIGNS.indexOf(chart[name].sign);
+        if (lagna < 0 || signIndex < 0) throw new Error(`Unexpected ${id} position for ${name}`);
+        let text = `${chart[name].sign}, house ${(signIndex - lagna + 12) % 12 + 1}`;
+        if (id === "D60") {
+          const deity = data.horoscope.shashtiamsa_rulers[DEITY_KEYS[name] || name].shashtiamsa_name;
+          if (!deity) throw new Error(`D60 deity missing for ${name}`);
+          text += `, deity ${deity}`;
+        }
+        vargas[id][name === "Ascendant" ? "Lagna" : name] = text;
+      });
+    });
+
+    const shadbala = readShadbala(data.horoscope);
+    const sensitive = sensitivePoints(data.horoscope.divisional_charts);
+    return {
+      rows, vargas, shadbala, sensitive, place,
+      dasha: readDasha(data.horoscope, { rows, shadbala, sensitive }),
+      offset: offsetLabel(Math.round(usedOffset * 60))
+    };
+  }
+
+  // Total strength in rupas against the minimum each planet needs. 100% or more is strong.
+  function readShadbala(horoscope) {
+    const rupas = horoscope.shad_bala[7];
+    const required = horoscope.shad_bala_required;
+    const result = {};
+    SHADBALA_PLANETS.forEach((name, i) => {
+      if (!(rupas[i] > 0) || !(required[i] > 0)) throw new Error(`Shadbala missing for ${name}`);
+      const percent = Math.round(rupas[i] / required[i] * 100);
+      result[name] = { rupas: rupas[i], required: required[i], percent, verdict: percent >= 100 ? "strong" : "weak" };
+    });
+    return result;
+  }
+
+  // 64th Navamsa: the 4th sign from the Moon's sign in D9. 22nd Drekkana: the 8th sign from the Lagna in D3.
+  function sensitivePoints(charts) {
+    const point = (from, count) => {
+      const start = SIGNS.indexOf(from.sign);
+      if (start < 0) throw new Error("Sensitive point could not be calculated");
+      const sign = (start + count - 1) % 12;
+      return { sign: SIGNS[sign], lord: SIGN_LORDS[sign] };
+    };
+    return {
+      "64th Navamsa (from Moon)": point(charts["D-9_navamsa"].Moon, 4),
+      "22nd Drekkana (from Lagna)": point(charts["D-3_drekkana"].Ascendant, 8)
+    };
+  }
+
+  // The Mahadasha-Antardasha running today and those starting in the next 12 months, each with
+  // the strength of its two planets and an alert when either rules a sensitive point
+  function readDasha(horoscope, { rows, shadbala, sensitive }) {
+    const periods = [];
+    horoscope.graha_dashas.vimsottari.forEach(([lords, start]) => {
+      const [maha, antar] = lords.split("-").map(n => DASHA_NAMES[n] || n);
+      const last = periods[periods.length - 1];
+      if (last && last.maha === maha && last.antar === antar) return;
+      if (last) last.end = start.slice(0, 10);
+      periods.push({ maha, antar, start: start.slice(0, 10) });
+    });
+
+    const today = todayIso();
+    const yearAhead = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`;
+    const upcoming = periods.filter(p => p.end > today && p.start <= yearAhead);
+    if (!upcoming.length || upcoming[0].start > today) throw new Error("Running dasha not found");
+
+    const strength = (name) => {
+      if (shadbala[name]) return `${shadbala[name].percent}%, ${shadbala[name].verdict}`;
+      const lord = SIGN_LORDS[SIGNS.indexOf(rows.find(r => r.name === name).sign)];
+      return `no Shadbala of its own, use its sign lord ${lord}: ${shadbala[lord].percent}%, ${shadbala[lord].verdict}`;
+    };
+
+    return upcoming.map(({ maha, antar, start, end }) => {
+      const period = {
+        mahadasha: maha, antardasha: antar, from: start, to: end,
+        running_today: start <= today,
+        mahadasha_shadbala: strength(maha), antardasha_shadbala: strength(antar)
+      };
+      const alerts = [];
+      Object.entries(sensitive).forEach(([label, { lord }]) => {
+        if (lord === maha) alerts.push(`Mahadasha lord ${maha} rules the ${label}`);
+        if (lord === antar) alerts.push(`Antardasha lord ${antar} rules the ${label}`);
+      });
+      if (alerts.length) period.alert = alerts;
+      return period;
+    });
+  }
+
+  // How the four charts work together in a birth chart. Prashna has its own rules below.
+  const CHART_ROLES = `- Base the analysis on all four charts together, never on the D1 alone:
+  - D1 (Rasi): the main promise and the houses involved.
+  - D9 (Navamsa): the true strength of each planet, and marriage. Check whether it supports the D1.
+  - D10 (Dasamsa): career, work and public standing.
+  - D60 (Shashtiamsa): past karma and the deity behind each planet. It changes about every 2 minutes, so use it to confirm, not to decide alone.
+- Call something strong only if the D1 and at least one other chart support it. If the charts disagree, say it is mixed and name the charts.
+- If the JSON gives Shadbala, check it for every planet you rely on. A planet marked weak cannot give its full results even when well placed, and a strong one gives clearer results, good or bad, according to the houses it rules and sits in.
+- Give a reason for every main point and name the chart, for example "10th lord Jupiter in the 4th house in D1".`;
+
+  // Prashna judges the one house that rules the question, through D1, D9, D10 and Shadbala.
+  // The question decides the house, as the topic dropdown may have been left on its default.
+  function prashnaRules(topic) {
+    const f = FOCUS_POINTS[topic];
+    const usual = f ? ` For "${topic}" it is usually house ${f.houses[0]}, supported by houses ${f.houses.slice(1).join(", ")}. If my question is clearly about something else, use the house that rules my question instead.` : "";
+    return `- First choose the relevant house: the one that rules my question, and name it.${usual}
+- Judge that relevant house and its lord through these, in this order:
+  - D1 (Rasi): the house, its lord, where the lord sits, and the planets in the house. This is the main answer.
+  - D9 (Navamsa): whether the D1 lord of the relevant house is well placed, and so whether the result holds.
+  - D10 (Dasamsa): where the same lord sits, and whether the matter turns into real action or results.
+  - Shadbala: the strength of that lord and of the planets in the house. A weak lord delays or reduces the result even when well placed.
+- Use the D60 only to confirm. It must not change the answer.
+- Give a reason for every main point and name the chart, for example "10th lord Jupiter in the 4th house in D1".`;
+  }
+
+  const hasAlert = (chart) => Boolean(chart) && chart.dasha.some(d => d.alert);
+
+  const ALERT_HEADING = "Dasha Alert - start with \"ALERT\". For each period with an alert, give the planet, whether it rules the 64th Navamsa or the 22nd Drekkana, the dates, and one sensible precaution.";
+
+  // Left out when the charts could not be added, as the AI then has no strengths or alerts to read
+  const dashaRules = (chart) => `${chart ? `
+- Predict dasha results from the Shadbala of the Mahadasha and Antardasha planets, together with the houses they rule and sit in. The Mahadasha planet sets the overall theme and the Antardasha planet the events. If one is strong and the other weak, say the results are mixed or delayed.` : ""}${hasAlert(chart) ? `
+- An alert means the planet rules the 64th Navamsa or the 22nd Drekkana, traditionally a time for extra care. Explain it calmly as a time to be careful, and weigh it with that planet's Shadbala. Never link it to death, serious illness or a certain bad event.` : ""}`;
+
+  // The charts as JSON, one planet per line so it stays compact
+  function chartText(chart, title, topic) {
+    if (!chart) return "";
+    const lagna = SIGNS.indexOf(chart.rows[0].sign);
+    const focus = FOCUS_POINTS[topic];
+    // Lords and occupants follow directly from the D1, so the AI does not have to count houses
+    const houses = (focus ? focus.houses : Array.from({ length: 12 }, (_, i) => i + 1)).map(house => {
+      const sign = (lagna + house - 1) % 12;
+      const lord = SIGN_LORDS[sign];
+      return {
+        house, sign: SIGNS[sign], lord,
+        lord_in_house: chart.rows.find(r => r.name === lord).house,
+        planets: chart.rows.slice(1).filter(r => r.house === house).map(r => r.name)
+      };
+    });
+    const settings = {
+      zodiac: "sidereal", ayanamsa: "Lahiri", nodes: "mean", houses: "whole sign",
+      place: chart.place.label, utc_offset: chart.offset
+    };
+    return `
+${title}, already calculated:
+{
+"settings": ${JSON.stringify(settings)},
+"D1": [
+${chart.rows.map(row => JSON.stringify(row)).join(",\n")}
+],
+"D1_houses": [
+${houses.map(h => JSON.stringify(h)).join(",\n")}
+],
+${Object.entries(chart.vargas).map(([id, v]) => `"${id}": ${JSON.stringify(v)}`).join(",\n")},
+"shadbala": {
+${Object.entries(chart.shadbala).map(([name, s]) => `"${name}": ${JSON.stringify(s)}`).join(",\n")}
+},
+"sensitive_points": ${JSON.stringify(chart.sensitive)},
+"vimshottari_dasha": [
+${chart.dasha.map(d => JSON.stringify(d)).join(",\n")}
+]
+}
+
+Use this JSON exactly as given. Do not recalculate or change it. A planet is retrograde or combust only if marked so. In D9, D10 and D60, houses are counted from the Lagna of that chart. Shadbala is in rupas, and percent compares it with the minimum that planet needs. Rahu and Ketu have no Shadbala.
+`;
+  }
 
   function buildVastuPrompt() {
     const rooms = clean($("pgRooms"));
@@ -728,14 +1060,15 @@ function initPromptBuilder() {
     const city = clean($("pgCity"));
     const ask = clean(question);
     const noDemolition = $("pgNoDemolition").checked;
+    // A typed question replaces the dropdown choice, so the two cannot pull the answer apart
+    const aim = ask ? "my specific question" : "my main concern";
 
     const details = [
       `- Property type: ${$("pgPropertyType").value}`,
       `- Main entrance facing: ${facing === "Not sure" ? "Not sure (tell me in one line how to find it with a phone compass)" : facing}`,
       city ? `- Location: ${city}` : null,
       `- Room placements: ${rooms}`,
-      `- Main concern: ${$("pgConcern").value}`,
-      ask ? `- My specific question: ${ask}` : null
+      ask ? `- My specific question: ${ask}` : `- Main concern: ${$("pgConcern").value}`
     ].filter(Boolean).join("\n");
 
     const remedyLine = noDemolition
@@ -744,9 +1077,9 @@ function initPromptBuilder() {
 
     const headings = [
       ask ? "Direct Answer - answer my specific question in 1 to 2 sentences." : null,
-      "Overall Verdict - one line on how this space scores on Vastu.",
-      "What Is Working - the placements that are already favourable.",
-      "Top 3 Imbalances - in order of priority, linked to my main concern. Judge them by the 16 Vastu zones and the five elements (Pancha Tattva).",
+      "Overall Verdict - one line: good, average or needs attention, and the main reason.",
+      "What Is Working - the placements that are already favourable, and why.",
+      `Top 3 Imbalances - in order of priority. For each one, name the room, its direction, the element (Pancha Tattva) or zone it disturbs, and how that relates to ${aim}.`,
       `Remedies - ${remedyLine}`,
       "Do This Week - the 2 most useful actions to start with."
     ].filter(Boolean).map((h, i) => `${i + 1}. ${h}`).join("\n");
@@ -756,6 +1089,11 @@ function initPromptBuilder() {
 
 My property details:
 ${details}
+
+How to judge it:
+- Use the 16 Vastu zones and the five elements, and give most weight to ${aim}.
+- Judge only the rooms and directions I listed. Do not assume where anything else is. If one missing detail would change your advice, ask me for it in one line under the last heading.
+- Do not invent an imbalance. If there are fewer than three, list only those.
 
 Reply under these headings:
 ${headings}
@@ -775,40 +1113,55 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
     }
 
     const ask = clean(question);
+    // A typed question replaces the focus area. With no focus, all 12 houses go in the prompt
+    // and the AI picks the ones that rule the question.
+    const focus = ask ? null : $("pgFocus").value;
+    const aim = ask ? "my specific question" : "my focus area";
 
     const details = [
+      `- Today's date: ${formatDate(todayIso())}`,
       `- Date of birth: ${formatDate(dob)}`,
       `- Time of birth: ${formatTime(tob.value)}`,
       `- Place of birth: ${placeLabel($("pgPob"))}`,
-      `- Focus area: ${$("pgFocus").value}`,
-      ask ? `- My specific question: ${ask}` : null
+      ask ? `- My specific question: ${ask}` : `- Focus area: ${focus}`
     ].filter(Boolean).join("\n");
 
-    const headings = [
-      ask ? "Direct Answer - answer my specific question in 1 to 2 sentences." : null,
-      "Chart Snapshot - my Lagna (ascendant), Moon sign (Rashi) and birth Nakshatra.",
-      "Current Period - my Vimshottari Mahadasha and Antardasha, and what they mean for my focus area.",
-      "D60 Deity Insight - from my D60 (Shashtiamsa) chart, name the Shashtiamsa deity of my Lagna and of the planet that matters most for my focus area, and what each one indicates.",
-      "Next 12 Months - the more favourable and the more cautious periods.",
-      "Guidance - simple, practical remedies and habits. No expensive rituals or gemstones."
+    const headings = (chart) => [
+      ask ? "Direct Answer - answer my specific question in 1 to 2 sentences, with the main chart reason." : null,
+      "Chart Snapshot - my Lagna, Moon sign and birth Nakshatra, and what they say about me in one line.",
+      `What My Four Charts Show - one bullet each for D1, D9, D10 and D60 on ${aim}, then one line with the combined conclusion.`,
+      chart
+        ? `Current Period - the Mahadasha and Antardasha marked running_today, with their dates. For each of the two planets, give its Shadbala percent, whether that makes its results strong or weak, and what it means for ${aim}.`
+        : `Current Period - my Vimshottari Mahadasha and Antardasha running today, with approximate dates, and what they mean for ${aim}.`,
+      hasAlert(chart) ? ALERT_HEADING : null,
+      `D60 Deity Insight - name the D60 (Shashtiamsa) deity of my Lagna and of the planet that matters most for ${aim}, and what each one indicates.`,
+      "Next 12 Months - counted from today, the more favourable and the more cautious periods, by month.",
+      `What To Do - 2 or 3 practical steps for ${aim}, and one simple free remedy. No expensive rituals or gemstones.`
     ].filter(Boolean).map((h, i) => `${i + 1}. ${h}`).join("\n");
 
     return {
-      text: `Act as an experienced Vedic astrologer (Jyotish). Use the sidereal zodiac with Lahiri ayanamsa.
+      chart: { date: dob, time: tob.value.slice(0, 5), placeInput: $("pgPob") },
+      text: (chart) => `Act as an experienced Vedic astrologer (Jyotish). Use the sidereal zodiac with Lahiri ayanamsa.
 
 My birth details:
 ${details}
+${chartText(chart, "My D1, D9, D10 and D60 charts, Shadbala and dasha", focus)}
+How to judge it:
+- ${focusLine(focus)}
+${CHART_ROLES}
+- Base all timing on the dasha running today, then on transits. Give months or a range, not exact days.${dashaRules(chart)}
 
 Reply under these headings:
-${headings}
+${headings(chart)}
 
-${SUMMARY_RULES($("pgLanguage").value)}`
+${SUMMARY_RULES($("pgLanguage").value, 550)}`
     };
   }
 
   // "UTC+05:30" for the visitor's own clock, so the AI knows which time zone the moment is in
-  function utcOffsetLabel(date) {
-    const mins = -date.getTimezoneOffset();
+  const utcOffsetLabel = (date) => offsetLabel(-date.getTimezoneOffset());
+
+  function offsetLabel(mins) {
     const sign = mins >= 0 ? "+" : "-";
     const abs = Math.abs(mins);
     return `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
@@ -821,34 +1174,54 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
     if (!place) return { error: "Please enter the city where you are right now.", focus: $("pgPrashnaPlace") };
     if (!ask) return { error: "Please type your question. Prashna Kundali answers one specific question.", focus: question };
 
+    const topic = $("pgPrashnaTopic").value;
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
     const h12 = now.getHours() % 12 || 12;
     const timeLabel = `${h12}:${mm} ${now.getHours() >= 12 ? "PM" : "AM"} (${hh}:${mm}, ${utcOffsetLabel(now)})`;
 
+    const headings = (chart) => [
+      "Direct Answer - yes, no or mixed, in 1 to 2 sentences, with the main chart reason. If it is not a yes or no question, answer it directly.",
+      "Prashna Chart Snapshot - the Prashna Lagna, the Moon's sign and Nakshatra, and the relevant house and its lord.",
+      "Relevant House - one bullet each for D1, D9 and D10 on what helps or blocks my question, one bullet for the Shadbala of the house lord, then one line with the combined conclusion.",
+      "D60 Deity Insight - name the D60 (Shashtiamsa) deity of the Prashna Lagna and of the relevant house lord, and what each one indicates.",
+      chart ? "Current Period - the Prashna Mahadasha and Antardasha marked running_today, with their dates. For each of the two planets, give its Shadbala percent, whether that makes its results strong or weak, and what it means for my question." : null,
+      hasAlert(chart) ? ALERT_HEADING : null,
+      "Timing - a likely range in days, weeks or months, and the chart reason for it.",
+      "What To Do - 2 or 3 practical steps for this question. No expensive rituals or gemstones."
+    ].filter(Boolean).map((h, i) => `${i + 1}. ${h}`).join("\n");
+
     return {
-      text: `Act as an experienced Vedic astrologer skilled in Prashna (horary) astrology. Use the sidereal zodiac with Lahiri ayanamsa.
+      chart: { date: todayIso(), time: `${hh}:${mm}`, placeInput: $("pgPrashnaPlace"), utcOffset: -now.getTimezoneOffset() / 60 },
+      text: (chart) => `Act as an experienced Vedic astrologer skilled in Prashna (horary) astrology. Use the sidereal zodiac with Lahiri ayanamsa.
 
 I do not know my birth details, so cast a Prashna Kundali for the moment of this question:
 - Date: ${formatDate(todayIso())}
 - Time: ${timeLabel}
 - Place: ${placeLabel($("pgPrashnaPlace"))}
-- Question is about: ${$("pgPrashnaTopic").value}
+- Question is about: ${topic}
 - My question: ${ask}
+${chartText(chart, "The Prashna D1, D9, D10 and D60 charts, Shadbala and dasha")}
+How to judge it:
+${prashnaRules(topic)}
+- The Lagna and its lord show me, and the relevant house and its lord show the matter I ask about. Check how the two lords and the Moon connect.
+- Answer yes or no only if the D1 and at least one of D9 and D10 agree. Otherwise answer mixed. Read this only as a Prashna chart, not as my birth chart.${dashaRules(chart)}
 
 Reply under these headings:
-1. Direct Answer - yes, no or mixed, in 1 to 2 sentences.
-2. Prashna Chart Snapshot - the Prashna Lagna, the Moon's sign and Nakshatra, and the house and house lord that govern my question.
-3. D60 Deity Insight - from the D60 (Shashtiamsa) of this Prashna chart, name the Shashtiamsa deity of the Prashna Lagna and of the house lord for my question, and what each one indicates.
-4. Timing - when the outcome is likely to show.
-5. Guidance - simple, practical steps. No expensive rituals or gemstones.
+${headings(chart)}
 
-${SUMMARY_RULES($("pgLanguage").value)}`
+${SUMMARY_RULES($("pgLanguage").value, 550)}`
     };
   }
 
-  form.addEventListener("submit", (e) => {
+  const scrollToStatus = () => {
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      status.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const builders = { vastu: buildVastuPrompt, astro: buildAstroPrompt, prashna: buildPrashnaPrompt };
     const result = builders[mode]();
@@ -861,18 +1234,36 @@ ${SUMMARY_RULES($("pgLanguage").value)}`
       return;
     }
 
-    errorEl.hidden = true;
-    currentPrompt = result.text;
+    clearResult();
+    let readyText = "Your prompt is ready. Copy it, or open it directly in an AI tool below.";
+
+    if (result.chart) {
+      const id = resultId;
+      statusText.textContent = "Calculating your charts...";
+      scrollToStatus();
+      let chart = null;
+      try {
+        chart = await fetchCharts(result.chart);
+      } catch (err) {
+        console.warn("Charts not added:", err);
+      }
+      if (id !== resultId) return; // the visitor switched tabs or asked again meanwhile
+
+      if (chart) readyText = `Your prompt is ready, with the D1, D9, D10 and D60 charts for ${chart.place.label}. Copy it, or open it directly in an AI tool below.`;
+      else readyText = "Your prompt is ready, but the charts could not be added. Pick your place from the list and try again, or use the prompt as it is.";
+      currentPrompt = result.text(chart);
+    } else {
+      currentPrompt = result.text;
+    }
+
     trackEvent("ai_prompt_generated", { prompt_type: mode });
     status.classList.add("ready");
-    statusText.textContent = "Your prompt is ready. Copy it, or open it directly in an AI tool below.";
+    statusText.textContent = readyText;
     openHint.textContent = idleHint;
     copyBtn.disabled = false;
     openLinks.hidden = false;
     copyLabel.textContent = "Copy Prompt";
-    if (window.matchMedia("(max-width: 900px)").matches) {
-      status.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
+    scrollToStatus();
   });
 
   async function copyPrompt() {
